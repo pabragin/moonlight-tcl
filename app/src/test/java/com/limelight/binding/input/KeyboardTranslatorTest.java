@@ -147,6 +147,10 @@ public class KeyboardTranslatorTest {
         assertEquals(0, translatorQwerty.translate(KeyEvent.KEYCODE_BACK, KeyMapper.KEY_ESC, 20));
         assertFalse(translatorQwerty.hasNormalizedMapping(KeyEvent.KEYCODE_BACK, KeyMapper.KEY_ESC, 20));
 
+        // Other keys of a non-alphabetic device follow Android's key code, not the scancode
+        assertEquals(vk(KeyMapper.VK_A), translatorQwerty.translate(KeyEvent.KEYCODE_A, KeyMapper.KEY_Q, 20));
+        assertFalse(translatorQwerty.hasNormalizedMapping(KeyEvent.KEYCODE_A, KeyMapper.KEY_Q, 20));
+
         // Volume and mute keys stay unmapped so Android TV handles TV/soundbar volume locally
         assertEquals(0, translatorQwerty.translate(KeyEvent.KEYCODE_VOLUME_UP, 0, 10));
         assertEquals(0, translatorQwerty.translate(KeyEvent.KEYCODE_VOLUME_DOWN, 0, 10));

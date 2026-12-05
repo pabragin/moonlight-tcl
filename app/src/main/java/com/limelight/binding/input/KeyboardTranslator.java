@@ -205,11 +205,12 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     }
 
     public boolean hasNormalizedMapping(int keycode, int scancode, int deviceId) {
-        if (keycode == KeyEvent.KEYCODE_BACK && isNonAlphabeticDevice(deviceId)) {
+        boolean nonAlphabetic = isNonAlphabeticDevice(deviceId);
+        if (keycode == KeyEvent.KEYCODE_BACK && nonAlphabetic) {
             return false;
         }
         if (prefConfig.forceQwerty) {
-            return (scancode > 0 && KeyMapper.getWindowsKeyCode(scancode) >= 0) ||
+            return (!nonAlphabetic && scancode > 0 && KeyMapper.getWindowsKeyCode(scancode) >= 0) ||
                     hasNormalizedMapping(keycode, deviceId);
         }
 
@@ -226,13 +227,14 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
      */
     public short translate(int keycode, int scancode, int deviceId) {
         int translated;
-        boolean preserveRemoteBack = (keycode == KeyEvent.KEYCODE_BACK) && isNonAlphabeticDevice(deviceId);
+        boolean nonAlphabetic = isNonAlphabeticDevice(deviceId);
+        boolean preserveRemoteBack = (keycode == KeyEvent.KEYCODE_BACK) && nonAlphabetic;
 
         // When forcing QWERTY for a physical keyboard, prefer its Linux evdev scancode so
         // non-US layouts (e.g. QWERTZ/AZERTY, ISO 102nd key, AltGr, and Esc) map directly
         // to the matching physical US key position regardless of Android's keymap.
-        // Never hijack KEYCODE_BACK on non-alphabetic TV remotes / IR receivers.
-        if (prefConfig.forceQwerty && scancode > 0 && !preserveRemoteBack) {
+        // Remotes, IR receivers and other non-alphabetic devices keep Android's own key codes.
+        if (prefConfig.forceQwerty && scancode > 0 && !nonAlphabetic) {
             int scancodeTranslated = KeyMapper.getWindowsKeyCode(scancode);
             if (scancodeTranslated >= 0) {
                 return (short) ((KEY_PREFIX << 8) | scancodeTranslated);
