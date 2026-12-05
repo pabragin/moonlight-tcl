@@ -911,6 +911,7 @@ public class KeyMapper {
     public static int VK_OEM_2 = 0xBF;    // Used for miscellaneous characters; it can vary by keyboard. For the US standard keyboard, the /? key
     public static int VK_OEM_3 = 0xC0;    // Used for miscellaneous characters; it can vary by keyboard. For the US standard keyboard, the `~ key
     // 0xC1-DA Reserved
+    public static int VK_ABNT_C1 = 0xC1;    // ABNT2 /? and JIS Ro key
     public static int VK_OEM_4 = 0xDB;    // Used for miscellaneous characters; it can vary by keyboard. For the US standard keyboard, the [{ key
     public static int VK_OEM_5 = 0xDC;    // Used for miscellaneous characters; it can vary by keyboard. For the US standard keyboard, the \| key
     public static int VK_OEM_6 = 0xDD;    // Used for miscellaneous characters; it can vary by keyboard. For the US standard keyboard, the ]} key
@@ -972,6 +973,8 @@ public class KeyMapper {
         linuxToWindowsKeyMap[KEY_LEFTBRACE] = VK_OEM_4;
         linuxToWindowsKeyMap[KEY_RIGHTBRACE] = VK_OEM_6;
         linuxToWindowsKeyMap[KEY_ENTER] = VK_RETURN;
+        linuxToWindowsKeyMap[KEY_KPENTER] = VK_RETURN;
+        linuxToWindowsKeyMap[KEY_KPSLASH] = VK_DIVIDE;
         linuxToWindowsKeyMap[KEY_A] = VK_A;
         linuxToWindowsKeyMap[KEY_S] = VK_S;
         linuxToWindowsKeyMap[KEY_D] = VK_D;
@@ -1030,7 +1033,7 @@ public class KeyMapper {
         linuxToWindowsKeyMap[KEY_F22] = VK_F22;
         linuxToWindowsKeyMap[KEY_F23] = VK_F23;
         linuxToWindowsKeyMap[KEY_F24] = VK_F24;
-        linuxToWindowsKeyMap[KEY_SYSRQ] = VK_PRINT;
+        linuxToWindowsKeyMap[KEY_SYSRQ] = VK_SNAPSHOT;
         linuxToWindowsKeyMap[KEY_SCROLLLOCK] = VK_SCROLL;
         linuxToWindowsKeyMap[KEY_PAUSE] = VK_PAUSE;
         linuxToWindowsKeyMap[KEY_INSERT] = VK_INSERT;
@@ -1058,7 +1061,13 @@ public class KeyMapper {
         linuxToWindowsKeyMap[KEY_KP0] = VK_NUMPAD0;
         linuxToWindowsKeyMap[KEY_KPDOT] = VK_DECIMAL;
         linuxToWindowsKeyMap[KEY_102ND] = VK_OEM_102;
-        linuxToWindowsKeyMap[KEY_COMPOSE] = VK_PROCESSKEY;
+        linuxToWindowsKeyMap[KEY_COMPOSE] = VK_APPS;
+        linuxToWindowsKeyMap[KEY_RO] = VK_ABNT_C1;
+        linuxToWindowsKeyMap[KEY_YEN] = VK_OEM_5;
+        linuxToWindowsKeyMap[KEY_HANGEUL] = VK_KANA;
+        linuxToWindowsKeyMap[KEY_HANJA] = VK_HANJA;
+        linuxToWindowsKeyMap[KEY_KPCOMMA] = VK_SEPARATOR;
+        linuxToWindowsKeyMap[KEY_KPEQUAL] = VK_OEM_PLUS;
     }
 
     public static int getWindowsKeyCode(int linuxKeyCode) {

@@ -39,6 +39,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     public static final int VK_ESCAPE = 27;
     public static final int VK_F1 = 112;
     public static final int VK_F12 = 123;
+    public static final int VK_F13 = 124;
 
     public static final int VK_END = 35;
     public static final int VK_HOME = 36;
@@ -106,6 +107,24 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     }
 
     private final PreferenceConfiguration prefConfig;
+    private final InputDeviceLookup deviceLookup;
+
+    interface InputDeviceLookup {
+        int[] getDeviceIds();
+        InputDevice getDevice(int deviceId);
+    }
+
+    private static final InputDeviceLookup SYSTEM_DEVICE_LOOKUP = new InputDeviceLookup() {
+        @Override
+        public int[] getDeviceIds() {
+            return InputDevice.getDeviceIds();
+        }
+
+        @Override
+        public InputDevice getDevice(int deviceId) {
+            return InputDevice.getDevice(deviceId);
+        }
+    };
 
     private static class KeyboardMapping {
         private final InputDevice device;
@@ -144,16 +163,32 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     private final SparseArray<KeyboardMapping> keyboardMappings = new SparseArray<>();
 
     public KeyboardTranslator(PreferenceConfiguration prefConfig) {
+        this(prefConfig, SYSTEM_DEVICE_LOOKUP);
+    }
+
+    KeyboardTranslator(PreferenceConfiguration prefConfig, InputDeviceLookup deviceLookup) {
         this.prefConfig = prefConfig;
-        for (int deviceId : InputDevice.getDeviceIds()) {
-            InputDevice device = InputDevice.getDevice(deviceId);
+        this.deviceLookup = deviceLookup;
+        for (int deviceId : deviceLookup.getDeviceIds()) {
+            InputDevice device = deviceLookup.getDevice(deviceId);
             if (device != null && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
                 keyboardMappings.set(deviceId, new KeyboardMapping(device));
             }
         }
     }
 
+    private boolean isNonAlphabeticDevice(int deviceId) {
+        if (deviceId < 0) {
+            return false;
+        }
+        InputDevice device = deviceLookup.getDevice(deviceId);
+        return device != null && device.getKeyboardType() != InputDevice.KEYBOARD_TYPE_ALPHABETIC;
+    }
+
     public boolean hasNormalizedMapping(int keycode, int deviceId) {
+        if (!prefConfig.forceQwerty) {
+            return false;
+        }
         if (deviceId >= 0) {
             KeyboardMapping mapping = keyboardMappings.get(deviceId);
             if (mapping != null) {
@@ -169,6 +204,20 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
         return false;
     }
 
+    public boolean hasNormalizedMapping(int keycode, int scancode, int deviceId) {
+        if (keycode == KeyEvent.KEYCODE_BACK && isNonAlphabeticDevice(deviceId)) {
+            return false;
+        }
+        if (prefConfig.forceQwerty) {
+            return (scancode > 0 && KeyMapper.getWindowsKeyCode(scancode) >= 0) ||
+                    hasNormalizedMapping(keycode, deviceId);
+        }
+
+        return keycode == KeyEvent.KEYCODE_UNKNOWN &&
+                scancode > 0 &&
+                KeyMapper.getWindowsKeyCode(scancode) >= 0;
+    }
+
     /**
      * Translates the given keycode and returns the GFE keycode
      * @param keycode the code to be translated
@@ -177,6 +226,23 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
      */
     public short translate(int keycode, int scancode, int deviceId) {
         int translated;
+        boolean preserveRemoteBack = (keycode == KeyEvent.KEYCODE_BACK) && isNonAlphabeticDevice(deviceId);
+
+        // When forcing QWERTY for a physical keyboard, prefer its Linux evdev scancode so
+        // non-US layouts (e.g. QWERTZ/AZERTY, ISO 102nd key, AltGr, and Esc) map directly
+        // to the matching physical US key position regardless of Android's keymap.
+        // Never hijack KEYCODE_BACK on non-alphabetic TV remotes / IR receivers.
+        if (prefConfig.forceQwerty && scancode > 0 && !preserveRemoteBack) {
+            int scancodeTranslated = KeyMapper.getWindowsKeyCode(scancode);
+            if (scancodeTranslated >= 0) {
+                return (short) ((KEY_PREFIX << 8) | scancodeTranslated);
+            }
+        }
+
+        // Physical Escape should never fall through as Android Back even when forceQwerty is off
+        if (!preserveRemoteBack && keycode == KeyEvent.KEYCODE_BACK && scancode == KeyMapper.KEY_ESC) {
+            keycode = KeyEvent.KEYCODE_ESCAPE;
+        }
 
         // If a device ID was provided, look up the keyboard mapping
         // Force qwerty will break user's keyboard layout settings
@@ -210,6 +276,10 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
         else if (keycode >= KeyEvent.KEYCODE_F1 &&
                  keycode <= KeyEvent.KEYCODE_F12) {
             translated = (keycode - KeyEvent.KEYCODE_F1) + VK_F1;
+        }
+        else if (keycode >= KeyEvent.KEYCODE_F13 &&
+                 keycode <= KeyEvent.KEYCODE_F24) {
+            translated = (keycode - KeyEvent.KEYCODE_F13) + VK_F13;
         }
         else {
             switch (keycode) {
@@ -250,11 +320,13 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
                 break;
                 
             case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
                 translated = 0x0d;
                 break;
 
             case KeyEvent.KEYCODE_PLUS:
             case KeyEvent.KEYCODE_EQUALS:
+            case KeyEvent.KEYCODE_NUMPAD_EQUALS:
                 translated = 0xbb;
                 break;
                 
@@ -399,14 +471,80 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
                 translated = 0x6E;
                 break;
 
+            case KeyEvent.KEYCODE_NUMPAD_COMMA:
+                translated = 0x6C;
+                break;
+
+            case KeyEvent.KEYCODE_PRINT:
+                translated = 0x2A;
+                break;
+
+            case KeyEvent.KEYCODE_SCREENSHOT:
+                translated = 0x2C;
+                break;
+
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                translated = 0xB0;
+                break;
+
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                translated = 0xB1;
+                break;
+
+            case KeyEvent.KEYCODE_MEDIA_STOP:
+                translated = 0xB2;
+                break;
+
+            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE:
+            case KeyEvent.KEYCODE_MEDIA_PLAY:
+            case KeyEvent.KEYCODE_MEDIA_PAUSE:
+                translated = 0xB3;
+                break;
+
+            case KeyEvent.KEYCODE_KANA:
+                translated = 0x15;
+                break;
+
+            case KeyEvent.KEYCODE_HENKAN:
+                translated = 0x1C;
+                break;
+
+            case KeyEvent.KEYCODE_MUHENKAN:
+                translated = 0x1D;
+                break;
+
+            case KeyEvent.KEYCODE_EISU:
+                translated = 0xF0;
+                break;
+
+            case KeyEvent.KEYCODE_KATAKANA_HIRAGANA:
+                translated = 0xF2;
+                break;
+
+            case KeyEvent.KEYCODE_ZENKAKU_HANKAKU:
+                translated = 0xF3;
+                break;
+
+            case KeyEvent.KEYCODE_RO:
+                translated = 0xC1;
+                break;
+
+            case KeyEvent.KEYCODE_YEN:
+                translated = 0xDC;
+                break;
+
             default:
                 translated = 0;
             }
         }
 
         if (translated == 0) {
+            if (preserveRemoteBack) {
+                return 0;
+            }
+
             // Do not translate with scan code if we have a normalized mapping
-            if (hasNormalizedMapping(keycode, deviceId)) {
+            if (prefConfig.forceQwerty && hasNormalizedMapping(keycode, deviceId)) {
                 return 0;
             }
 
@@ -422,7 +560,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
 
     @Override
     public void onInputDeviceAdded(int index) {
-        InputDevice device = InputDevice.getDevice(index);
+        InputDevice device = deviceLookup.getDevice(index);
         if (device != null && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
             keyboardMappings.put(index, new KeyboardMapping(device));
         }
@@ -437,7 +575,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
     public void onInputDeviceChanged(int index) {
         keyboardMappings.remove(index);
 
-        InputDevice device = InputDevice.getDevice(index);
+        InputDevice device = deviceLookup.getDevice(index);
         if (device != null && device.getKeyboardType() == InputDevice.KEYBOARD_TYPE_ALPHABETIC) {
             keyboardMappings.set(index, new KeyboardMapping(device));
         }

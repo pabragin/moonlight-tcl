@@ -450,6 +450,8 @@
 
 
     <!-- Keyboard -->
+    <string name="title_seekbar_mouse_speed">Mouse speed</string>
+    <string name="summary_seekbar_mouse_speed">Pointer speed for USB mice and touchpads.</string>
 
     <!-- Compliance -->
     <string name="failed_to_initiate_file_export">Failed to initiate file export: %s</string>

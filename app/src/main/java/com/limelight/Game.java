@@ -8,7 +8,10 @@ import com.limelight.binding.PlatformBinding;
 import com.limelight.binding.audio.LowLatencyAudioRenderer;
 import com.limelight.binding.input.ControllerHandler;
 import com.limelight.binding.input.GameInputDevice;
+import com.limelight.binding.input.KeyboardInputState;
 import com.limelight.binding.input.KeyboardTranslator;
+import com.limelight.binding.input.MouseDeltaAccumulator;
+import com.limelight.binding.input.MouseScrollHandler;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.driver.UsbDriverService;
@@ -34,6 +37,7 @@ import com.limelight.ui.GameGestures;
 import com.limelight.ui.OnScreenKeyboardView;
 import com.limelight.ui.StreamContainer;
 import com.limelight.utils.Dialog;
+import com.limelight.utils.KeyMapper;
 import com.limelight.utils.PerformanceDataTracker;
 import com.limelight.utils.ServerHelper;
 import com.limelight.utils.ShortcutHelper;
@@ -140,6 +144,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     private ControllerHandler controllerHandler;
     private KeyboardTranslator keyboardTranslator;
+    private MouseScrollHandler mouseScrollHandler;
 
     private PreferenceConfiguration prefConfig;
     private SharedPreferences tombstonePrefs;
@@ -188,7 +193,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private float desiredRefreshRate;
 
     private InputCaptureProvider inputCaptureProvider;
-    private int modifierFlags = 0;
+    private final KeyboardInputState keyboardInputState = new KeyboardInputState();
+    private int sentMouseButtonsMask = 0;
+    private final MouseDeltaAccumulator mouseDeltaX = new MouseDeltaAccumulator();
+    private final MouseDeltaAccumulator mouseDeltaY = new MouseDeltaAccumulator();
     private boolean grabbedInput = true;
     private OnScreenKeyboardView onScreenKeyboard;
     private boolean cursorVisible = false;
@@ -730,6 +738,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     });
         }
         keyboardTranslator = new KeyboardTranslator(prefConfig);
+        mouseScrollHandler = new MouseScrollHandler(new MouseScrollHandler.Sink() {
+            @Override
+            public void sendVertical(short delta) {
+                if (conn != null) {
+                    conn.sendMouseHighResScroll(delta);
+                }
+            }
+
+            @Override
+            public void sendHorizontal(short delta) {
+                if (conn != null) {
+                    conn.sendMouseHighResHScroll(delta);
+                }
+            }
+        });
 
         InputManager inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
         inputManager.registerInputDeviceListener(keyboardTranslator, null);
@@ -798,11 +821,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
         if (hasFocus) {
             requestUnbufferedInputForWindow();
+        } else {
+            // Release held keys, modifiers, and mouse buttons so none stick on the host while unfocused.
+            releaseHeldInputs();
         }
-
-        // We can't guarantee the state of modifiers keys which may have
-        // lifted while focus was not on us. Clear the modifier state.
-        this.modifierFlags = 0;
 
         // With Android native pointer capture, capture is lost when focus is lost,
         // so it must be requested again when focus is regained.
@@ -1045,6 +1067,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             InputManager inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
             inputManager.unregisterInputDeviceListener(keyboardTranslator);
         }
+        if (mouseScrollHandler != null) {
+            mouseScrollHandler.reset();
+        }
+        mouseDeltaX.reset();
+        mouseDeltaY.reset();
 
         if (lowLatencyWifiLock != null) {
             lowLatencyWifiLock.release();
@@ -1065,6 +1092,11 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     @Override
     protected void onPause() {
+        if (mouseScrollHandler != null) {
+            mouseScrollHandler.reset();
+        }
+        mouseDeltaX.reset();
+        mouseDeltaY.reset();
         if (isFinishing()) {
             // Fallback for exit paths that didn't go through finishGracefully()
             beginStreamTeardownForWorkaround();
@@ -1201,6 +1233,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         else {
             inputCaptureProvider.disableCapture();
+            releaseHeldInputs();
         }
 
         // Grab/ungrab system keyboard shortcuts
@@ -1215,37 +1248,87 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     };
 
+    private static int mouseButtonBit(byte button) {
+        switch (button) {
+            case MouseButtonPacket.BUTTON_LEFT:
+                return 1 << 0;
+            case MouseButtonPacket.BUTTON_RIGHT:
+                return 1 << 1;
+            case MouseButtonPacket.BUTTON_MIDDLE:
+                return 1 << 2;
+            case MouseButtonPacket.BUTTON_X1:
+                return 1 << 3;
+            case MouseButtonPacket.BUTTON_X2:
+                return 1 << 4;
+            default:
+                return 0;
+        }
+    }
+
+    private void sendTrackedMouseButton(byte button, boolean down) {
+        int bit = mouseButtonBit(button);
+        if (down) {
+            sentMouseButtonsMask |= bit;
+            conn.sendMouseButtonDown(button);
+        } else if (bit == 0 || (sentMouseButtonsMask & bit) != 0) {
+            sentMouseButtonsMask &= ~bit;
+            conn.sendMouseButtonUp(button);
+        }
+    }
+
+    private void sendTrackedKeyboardInput(short key, byte direction, byte modifiers, byte flags) {
+        if (direction == KeyboardPacket.KEY_DOWN) {
+            keyboardInputState.recordKeyDown(key, flags);
+        } else {
+            if (!keyboardInputState.isKeyPressed(key)) {
+                return;
+            }
+            keyboardInputState.recordKeyUp(key);
+        }
+        conn.sendKeyboardInput(key, direction, modifiers, flags);
+    }
+
+    private void releaseMouseButtons() {
+        if (connected && conn != null && sentMouseButtonsMask != 0) {
+            byte[] buttons = {
+                    MouseButtonPacket.BUTTON_LEFT,
+                    MouseButtonPacket.BUTTON_RIGHT,
+                    MouseButtonPacket.BUTTON_MIDDLE,
+                    MouseButtonPacket.BUTTON_X1,
+                    MouseButtonPacket.BUTTON_X2
+            };
+            for (byte button : buttons) {
+                int bit = mouseButtonBit(button);
+                if ((sentMouseButtonsMask & bit) != 0) {
+                    conn.sendMouseButtonUp(button);
+                }
+            }
+        }
+        sentMouseButtonsMask = 0;
+        lastButtonState = 0;
+        mouseDeltaX.reset();
+        mouseDeltaY.reset();
+        if (mouseScrollHandler != null) {
+            mouseScrollHandler.reset();
+        }
+    }
+
+    private void releaseHeldInputs() {
+        keyboardInputState.releaseAll((connected && conn != null) ? conn::sendKeyboardInput : null);
+        specialKeyCode = KeyEvent.KEYCODE_UNKNOWN;
+        waitingForAllModifiersUp = false;
+        View decorView = getWindow() != null ? getWindow().getDecorView() : null;
+        Handler h = decorView != null ? decorView.getHandler() : null;
+        if (h != null) {
+            h.removeCallbacks(toggleGrab);
+        }
+        releaseMouseButtons();
+    }
+
     // Returns true if the key stroke was consumed
     private boolean handleSpecialKeys(int androidKeyCode, boolean down) {
-        int modifierMask = 0;
-        int nonModifierKeyCode = KeyEvent.KEYCODE_UNKNOWN;
-
-        if (androidKeyCode == KeyEvent.KEYCODE_CTRL_LEFT ||
-                androidKeyCode == KeyEvent.KEYCODE_CTRL_RIGHT) {
-            modifierMask = KeyboardPacket.MODIFIER_CTRL;
-        }
-        else if (androidKeyCode == KeyEvent.KEYCODE_SHIFT_LEFT ||
-                androidKeyCode == KeyEvent.KEYCODE_SHIFT_RIGHT) {
-            modifierMask = KeyboardPacket.MODIFIER_SHIFT;
-        }
-        else if (androidKeyCode == KeyEvent.KEYCODE_ALT_LEFT ||
-                androidKeyCode == KeyEvent.KEYCODE_ALT_RIGHT) {
-            modifierMask = KeyboardPacket.MODIFIER_ALT;
-        }
-        else if (androidKeyCode == KeyEvent.KEYCODE_META_LEFT ||
-                androidKeyCode == KeyEvent.KEYCODE_META_RIGHT) {
-            modifierMask = KeyboardPacket.MODIFIER_META;
-        }
-        else {
-            nonModifierKeyCode = androidKeyCode;
-        }
-
-        if (down) {
-            this.modifierFlags |= modifierMask;
-        }
-        else {
-            this.modifierFlags &= ~modifierMask;
-        }
+        int modifierMask = keyboardInputState.updateModifier(androidKeyCode, down);
+        int nonModifierKeyCode = modifierMask == 0 ? androidKeyCode : KeyEvent.KEYCODE_UNKNOWN;
 
         // Handle the special combos on the key up
         if (waitingForAllModifiersUp || specialKeyCode != KeyEvent.KEYCODE_UNKNOWN) {
@@ -1253,7 +1336,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // If this is a key up for the special key itself, eat that because the host never saw the original key down
                 return true;
             }
-            else if (modifierFlags != 0) {
+            else if (keyboardInputState.hasAnyModifier()) {
                 // While we're waiting for modifiers to come up, eat all key downs and allow all key ups to pass
                 return down;
             }
@@ -1297,7 +1380,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             }
         }
         // Check if Ctrl+Alt+Shift is down when a non-modifier key is pressed
-        else if ((modifierFlags & (KeyboardPacket.MODIFIER_CTRL | KeyboardPacket.MODIFIER_ALT | KeyboardPacket.MODIFIER_SHIFT)) ==
+        else if ((keyboardInputState.getCombinedModifiers() & (KeyboardPacket.MODIFIER_CTRL | KeyboardPacket.MODIFIER_ALT | KeyboardPacket.MODIFIER_SHIFT)) ==
                 (KeyboardPacket.MODIFIER_CTRL | KeyboardPacket.MODIFIER_ALT | KeyboardPacket.MODIFIER_SHIFT) &&
                 (down && nonModifierKeyCode != KeyEvent.KEYCODE_UNKNOWN)) {
             switch (androidKeyCode) {
@@ -1308,6 +1391,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     // events until the modifiers come up
                     specialKeyCode = androidKeyCode;
                     waitingForAllModifiersUp = true;
+                    if (grabbedInput && connected && conn != null) {
+                        keyboardInputState.breakLoneModifierTap(conn::sendKeyboardInput);
+                    }
                     return true;
 
                 default:
@@ -1324,7 +1410,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     // some IMEs will not generate real key events for pressing Shift. Instead
     // they will simply send key events with isShiftPressed() returning true,
     // and we will need to send the modifier flag ourselves.
-    private byte getModifierState(KeyEvent event) {
+    private byte getModifierState(KeyEvent event, short translated) {
         // Start with the global modifier state to ensure we cover the case
         // detailed in https://github.com/moonlight-stream/moonlight-android/issues/840
         byte modifier = getModifierState();
@@ -1340,16 +1426,16 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (event.isMetaPressed()) {
             modifier |= KeyboardPacket.MODIFIER_META;
         }
-        if (event.getKeyCode() == KeyEvent.KEYCODE_PLUS) {
+        if (event.getKeyCode() == KeyEvent.KEYCODE_PLUS && (translated & 0xFF) == KeyMapper.VK_OEM_PLUS) {
             // The host protocol has a single US =/+ virtual key, so Android's semantic plus key needs Shift
-            // (upstream moonlight-android b9c5eddd)
+            // when mapped to VK_OEM_PLUS (but not when scancode-normalized to e.g. German VK_OEM_6).
             modifier |= KeyboardPacket.MODIFIER_SHIFT;
         }
         return modifier;
     }
 
     private byte getModifierState() {
-        return (byte) modifierFlags;
+        return keyboardInputState.getCombinedModifiers();
     }
 
     @Override
@@ -1380,8 +1466,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // Send the right mouse button event if mouse back and forward
             // are disabled. If they are enabled, handleMotionEvent() will take
             // care of this.
-            if (!prefConfig.mouseNavButtons) {
-                conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_RIGHT);
+            if (grabbedInput && !prefConfig.mouseNavButtons) {
+                sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, true);
             }
 
             // Always return true, otherwise the back press will be propagated
@@ -1419,7 +1505,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             short translated = keyboardTranslator.translate(event.getKeyCode(), event.getScanCode(), deviceId);
             if (translated == 0) {
                 if (prefConfig.backAsMeta && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-                    translated = 0x5b; // Meta key
+                    translated = keyboardTranslator.translate(KeyEvent.KEYCODE_META_LEFT, 0, -1);
                 } else {
                     // Make sure it has a valid Unicode representation and it's not a dead character
                     // (which we don't support). If those are true, we can send it as UTF-8 text.
@@ -1441,8 +1527,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 return true;
             }
 
-            conn.sendKeyboardInput(translated, KeyboardPacket.KEY_DOWN, getModifierState(event),
-                    keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED);
+            sendTrackedKeyboardInput(translated, KeyboardPacket.KEY_DOWN, getModifierState(event, translated),
+                    (byte) (keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), event.getScanCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED));
         }
 
         return true;
@@ -1475,8 +1561,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // Send the right mouse button event if mouse back and forward
             // are disabled. If they are enabled, handleMotionEvent() will take
             // care of this.
-            if (!prefConfig.mouseNavButtons) {
-                conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
+            if (grabbedInput && !prefConfig.mouseNavButtons) {
+                sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, false);
             }
 
             // Always return true, otherwise the back press will be propagated
@@ -1509,7 +1595,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             short translated = keyboardTranslator.translate(event.getKeyCode(), event.getScanCode(), deviceId);
             if (translated == 0) {
                 if (prefConfig.backAsMeta && event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-                    translated = 0x5b; // Meta key
+                    translated = keyboardTranslator.translate(KeyEvent.KEYCODE_META_LEFT, 0, -1);
                 } else {
                     // If we sent this event as UTF-8 on key down, also report that it was handled
                     // when we get the key up event for it.
@@ -1518,8 +1604,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 }
             }
 
-            conn.sendKeyboardInput(translated, KeyboardPacket.KEY_UP, getModifierState(event),
-                    keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED);
+            sendTrackedKeyboardInput(translated, KeyboardPacket.KEY_UP, getModifierState(event, translated),
+                    (byte) (keyboardTranslator.hasNormalizedMapping(event.getKeyCode(), event.getScanCode(), deviceId) ? 0 : MoonBridge.SS_KBE_FLAG_NON_NORMALIZED));
         }
 
         return true;
@@ -1745,6 +1831,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
         else {
             LimeLog.info("Showing the on-screen keyboard");
+            releaseHeldInputs();
             onScreenKeyboard.show();
         }
     }
@@ -2069,6 +2156,15 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
                 // Ignore mouse input if we're not capturing from our input source
                 if (!inputCaptureProvider.isCapturingActive()) {
+                    if (lastButtonState != 0) {
+                        releaseMouseButtons();
+                    } else {
+                        mouseDeltaX.reset();
+                        mouseDeltaY.reset();
+                        if (mouseScrollHandler != null) {
+                            mouseScrollHandler.reset();
+                        }
+                    }
                     // We return true here because otherwise the events may end up causing
                     // Android to synthesize d-pad events.
                     return true;
@@ -2078,9 +2174,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                 // dealing with a stylus without hover support, our position might be
                 // significantly different than before.
                 if (inputCaptureProvider.eventHasRelativeMouseAxes(event)) {
-                    // Send the deltas straight from the motion event
-                    short deltaX = (short)inputCaptureProvider.getRelativeAxisX(event);
-                    short deltaY = (short)inputCaptureProvider.getRelativeAxisY(event);
+                    // Scale relative axis deltas while carrying sub-pixel remainders across events
+                    float speed = prefConfig.mouseSpeed / 100f;
+                    short deltaX = mouseDeltaX.scaleToShort(inputCaptureProvider.getRelativeAxisX(event), speed);
+                    short deltaY = mouseDeltaY.scaleToShort(inputCaptureProvider.getRelativeAxisY(event), speed);
 
                     if (deltaX != 0 || deltaY != 0) {
                         if (prefConfig.absoluteMouseMode) {
@@ -2158,7 +2255,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                     Vibrator vibrator = ((Vibrator) getSystemService(Context.VIBRATOR_SERVICE));
                                     vibrator.vibrate(VibrationEffect.createOneShot(20, 127));
                                 }
-                                conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
+                                sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, true);
                                 return true;
                             }
                         }
@@ -2186,21 +2283,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                                         // DeX reports button secondary when tapping with two fingers
                                         // So there's no need to distinguish left/right click by time difference
                                         if (timeDiff < 120) {
-                                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
-                                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, true);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, false);
                                         }
                                     } else {
                                         if (timeDiff < 20) {
-                                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
-                                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, true);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, false);
                                         } else if (timeDiff < 120) {
-                                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_RIGHT);
-                                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, true);
+                                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, false);
                                         }
                                     }
                                     if (isDragging) {
                                         isDragging = false;
-                                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                                        sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, false);
                                     }
                                     pendingDrag = false;
                                     synthClickPending = false;
@@ -2217,58 +2314,36 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                     }
                 }
 
-                if (event.getActionMasked() == MotionEvent.ACTION_SCROLL) {
-                    // Send the vertical scroll packet
-                    conn.sendMouseHighResScroll((short)(event.getAxisValue(MotionEvent.AXIS_VSCROLL) * 120));
-                    conn.sendMouseHighResHScroll((short)(event.getAxisValue(MotionEvent.AXIS_HSCROLL) * 120));
+                if (event.getActionMasked() == MotionEvent.ACTION_SCROLL && mouseScrollHandler != null) {
+                    mouseScrollHandler.onScrollEvent(event);
                 }
 
                 if ((changedButtons & MotionEvent.BUTTON_PRIMARY) != 0) {
-                    if ((buttonState & MotionEvent.BUTTON_PRIMARY) != 0) {
-                        conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
-                    }
-                    else {
-                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
-                    }
+                    sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT,
+                            (buttonState & MotionEvent.BUTTON_PRIMARY) != 0);
                 }
 
                 // Mouse secondary or stylus primary is right click (stylus down is left click)
                 if ((changedButtons & (MotionEvent.BUTTON_SECONDARY | MotionEvent.BUTTON_STYLUS_PRIMARY)) != 0) {
-                    if ((buttonState & (MotionEvent.BUTTON_SECONDARY | MotionEvent.BUTTON_STYLUS_PRIMARY)) != 0) {
-                        conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_RIGHT);
-                    }
-                    else {
-                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
-                    }
+                    sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT,
+                            (buttonState & (MotionEvent.BUTTON_SECONDARY | MotionEvent.BUTTON_STYLUS_PRIMARY)) != 0);
                 }
 
                 // Mouse tertiary or stylus secondary is middle click
                 if ((changedButtons & (MotionEvent.BUTTON_TERTIARY | MotionEvent.BUTTON_STYLUS_SECONDARY)) != 0) {
-                    if ((buttonState & (MotionEvent.BUTTON_TERTIARY | MotionEvent.BUTTON_STYLUS_SECONDARY)) != 0) {
-                        conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_MIDDLE);
-                    }
-                    else {
-                        conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_MIDDLE);
-                    }
+                    sendTrackedMouseButton(MouseButtonPacket.BUTTON_MIDDLE,
+                            (buttonState & (MotionEvent.BUTTON_TERTIARY | MotionEvent.BUTTON_STYLUS_SECONDARY)) != 0);
                 }
 
                 if (prefConfig.mouseNavButtons) {
                     if ((changedButtons & MotionEvent.BUTTON_BACK) != 0) {
-                        if ((buttonState & MotionEvent.BUTTON_BACK) != 0) {
-                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_X1);
-                        }
-                        else {
-                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_X1);
-                        }
+                        sendTrackedMouseButton(MouseButtonPacket.BUTTON_X1,
+                                (buttonState & MotionEvent.BUTTON_BACK) != 0);
                     }
 
                     if ((changedButtons & MotionEvent.BUTTON_FORWARD) != 0) {
-                        if ((buttonState & MotionEvent.BUTTON_FORWARD) != 0) {
-                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_X2);
-                        }
-                        else {
-                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_X2);
-                        }
+                        sendTrackedMouseButton(MouseButtonPacket.BUTTON_X2,
+                                (buttonState & MotionEvent.BUTTON_FORWARD) != 0);
                     }
                 }
 
@@ -2281,14 +2356,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                             lastAbsTouchDownY = event.getY(0);
 
                             // Stylus is left click
-                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_LEFT);
+                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, true);
                         } else if (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) {
                             lastAbsTouchDownTime = event.getEventTime();
                             lastAbsTouchDownX = event.getX(0);
                             lastAbsTouchDownY = event.getY(0);
 
                             // Eraser is right click
-                            conn.sendMouseButtonDown(MouseButtonPacket.BUTTON_RIGHT);
+                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, true);
                         }
                     }
                     else if (event.getActionMasked() == MotionEvent.ACTION_UP || event.getActionMasked() == MotionEvent.ACTION_CANCEL) {
@@ -2298,14 +2373,14 @@ public class Game extends Activity implements SurfaceHolder.Callback,
                             lastAbsTouchUpY = event.getY(0);
 
                             // Stylus is left click
-                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_LEFT);
+                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_LEFT, false);
                         } else if (event.getToolType(0) == MotionEvent.TOOL_TYPE_ERASER) {
                             lastAbsTouchUpTime = event.getEventTime();
                             lastAbsTouchUpX = event.getX(0);
                             lastAbsTouchUpY = event.getY(0);
 
                             // Eraser is right click
-                            conn.sendMouseButtonUp(MouseButtonPacket.BUTTON_RIGHT);
+                            sendTrackedMouseButton(MouseButtonPacket.BUTTON_RIGHT, false);
                         }
                     }
                 }
@@ -2546,6 +2621,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     private void stopConnection() {
         if (connecting || connected) {
+            releaseHeldInputs();
             connecting = connected = false;
 
             controllerHandler.stop();
@@ -3199,6 +3275,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     /** GameMenu: a menu dialog is on screen. The gamepad charge cards sit in the corners meanwhile. */
     public void setGameMenuVisible(boolean visible) {
+        if (visible) {
+            releaseHeldInputs();
+        }
         if (controllerHandler != null) {
             controllerHandler.setGamepadStatusPinned(visible);
         }

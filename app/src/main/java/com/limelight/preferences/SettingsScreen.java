@@ -213,6 +213,7 @@ public final class SettingsScreen {
                 toggle("checkbox_mouse_local_cursor", R.string.title_checkbox_mouse_local_cursor, R.string.summary_checkbox_mouse_local_cursor, false),
                 toggle("checkbox_mouse_nav_buttons", R.string.title_checkbox_mouse_nav_buttons, R.string.summary_checkbox_mouse_nav_buttons, false),
                 toggle("checkbox_absolute_mouse_mode", R.string.title_checkbox_absolute_mouse_mode, R.string.summary_checkbox_absolute_mouse_mode, false),
+                slider("seekbar_mouse_speed", R.string.title_seekbar_mouse_speed, R.string.summary_seekbar_mouse_speed, 100, 25, 300, 5, 5, 1, "%"),
                 toggle("checkbox_force_qwerty", R.string.title_checkbox_force_qwerty, R.string.summary_checkbox_force_qwerty, true),
                 toggle("checkbox_back_as_meta", R.string.title_checkbox_back_as_meta, R.string.summary_back_as_meta, false),
                 toggle("checkbox_back_as_guide", R.string.title_back_as_guide, R.string.summary_back_as_guide, false)
