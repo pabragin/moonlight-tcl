@@ -96,6 +96,45 @@ public final class UsbKeyboardManager {
         this.listener = listener;
     }
 
+    /**
+     * A process that dies while it holds a keyboard never re-attaches the system driver, which leaves
+     * the keyboard dead until it is replugged. Called at app start, before any stream claims a device:
+     * interfaces that still have their driver answer EBUSY and stay untouched.
+     */
+    public static void restoreKernelDrivers(Context context) {
+        try {
+            UsbManager usbManager = (UsbManager) context.getSystemService(Context.USB_SERVICE);
+            if (usbManager == null) {
+                return;
+            }
+            for (UsbDevice device : usbManager.getDeviceList().values()) {
+                if (isKnownGamepad(device) || findMatchingFactory(device) == null ||
+                        !usbManager.hasPermission(device)) {
+                    continue;
+                }
+                UsbDeviceConnection connection = usbManager.openDevice(device);
+                if (connection == null) {
+                    continue;
+                }
+                try {
+                    int fd = connection.getFileDescriptor();
+                    for (int i = 0; fd >= 0 && i < device.getInterfaceCount(); i++) {
+                        UsbInterface iface = device.getInterface(i);
+                        if (iface.getInterfaceClass() == UsbConstants.USB_CLASS_HID &&
+                                MoonBridge.reattachUsbKernelDriver(fd, iface.getId()) == 0) {
+                            LimeLog.info("Returned USB interface " + iface.getId() + " of " +
+                                    device.getDeviceName() + " to the system driver");
+                        }
+                    }
+                } finally {
+                    connection.close();
+                }
+            }
+        } catch (RuntimeException | UnsatisfiedLinkError e) {
+            LimeLog.warning("Unable to restore USB keyboard drivers: " + e.getMessage());
+        }
+    }
+
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     public void start() {
         if (started || usbManager == null) {
@@ -325,7 +364,9 @@ public final class UsbKeyboardManager {
 
         private void readLoop() {
             UsbEndpoint inEndpoint = driver.getInEndpoint();
-            byte[] buffer = new byte[Math.max(inEndpoint.getMaxPacketSize(), 32)];
+            // One packet per read. A longer request on an endpoint whose reports fill a whole packet
+            // (8 bytes on a boot keyboard) waits for more packets and loses them all at the timeout.
+            byte[] buffer = new byte[inEndpoint.getMaxPacketSize()];
             int fastErrors = 0;
 
             try {

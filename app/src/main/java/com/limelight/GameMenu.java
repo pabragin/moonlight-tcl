@@ -6,10 +6,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.text.TextUtils;
 import android.view.ContextThemeWrapper;
 import android.view.LayoutInflater;
 import android.view.Gravity;
+import android.view.KeyEvent;
 import android.view.View;
 import android.view.ViewTreeObserver;
 import android.view.Window;
@@ -354,5 +356,14 @@ public class GameMenu implements Game.GameMenuCallbacks {
     @Override
     public boolean isMenuOpen() {
         return currentDialog != null && currentDialog.isShowing();
+    }
+
+    @Override
+    public void dispatchKey(int keyCode, boolean down) {
+        if (isMenuOpen()) {
+            long now = SystemClock.uptimeMillis();
+            currentDialog.dispatchKeyEvent(new KeyEvent(now, now,
+                    down ? KeyEvent.ACTION_DOWN : KeyEvent.ACTION_UP, keyCode, 0));
+        }
     }
 }

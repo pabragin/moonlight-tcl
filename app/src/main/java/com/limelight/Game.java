@@ -288,6 +288,8 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         void showMenu(GameInputDevice devic);
         void hideMenu();
         boolean isMenuOpen();
+        /** A key for the open menu from a keyboard that Android does not see. */
+        void dispatchKey(int keyCode, boolean down);
     }
 
     public GameMenuCallbacks gameMenuCallbacks;
@@ -1844,6 +1846,21 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         }
     }
 
+    /** Keys of a keyboard held by the USB driver that drive the game menu; the menu never sees them from Android. */
+    private static int menuKeyForHidUsage(int hidUsage) {
+        switch (hidUsage) {
+            case 0x52: return KeyEvent.KEYCODE_DPAD_UP;
+            case 0x51: return KeyEvent.KEYCODE_DPAD_DOWN;
+            case 0x50: return KeyEvent.KEYCODE_DPAD_LEFT;
+            case 0x4F: return KeyEvent.KEYCODE_DPAD_RIGHT;
+            case 0x28: // Enter
+            case 0x58: // Keypad Enter
+                return KeyEvent.KEYCODE_ENTER;
+            case 0x29: return KeyEvent.KEYCODE_BACK; // Esc
+            default: return KeyEvent.KEYCODE_UNKNOWN;
+        }
+    }
+
     private void startUsbKeyboardManager() {
         if (isFinishing() || isDestroyed()) {
             return;
@@ -1852,9 +1869,19 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             usbKeyboardManager = new UsbKeyboardManager(this, new UsbHidKeyboardParser.Listener() {
                 @Override
                 public void onKey(short wireKey, boolean down, byte modifiers, int hidUsage) {
-                    if (!connected || conn == null || !hasWindowFocus()
-                            || (onScreenKeyboard != null && onScreenKeyboard.isShowing())
-                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                    if (!connected || conn == null) {
+                        return;
+                    }
+                    // Handing the keyboard back to Android for the menu would change the system
+                    // configuration and blink the screen, so the menu gets its keys from here.
+                    if (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen()) {
+                        int menuKey = menuKeyForHidUsage(hidUsage);
+                        if (menuKey != KeyEvent.KEYCODE_UNKNOWN) {
+                            gameMenuCallbacks.dispatchKey(menuKey, down);
+                        }
+                        return;
+                    }
+                    if (!hasWindowFocus()) {
                         return;
                     }
                     int androidKeyCode = UsbHidKeyboardParser.hidUsageToAndroidKeyCode(hidUsage);
