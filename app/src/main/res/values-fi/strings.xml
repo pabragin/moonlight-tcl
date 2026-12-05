@@ -131,7 +131,7 @@
     <string name="title_fps_list">Kuvataajuus</string>
     <string name="summary_fps_list">Tällä TV:llä 60: näytössä ei ole nopeampaa tilaa.</string>
     <string name="title_seekbar_bitrate">Bittinopeus</string>
-    <string name="summary_seekbar_bitrate">Kuvanlaatu verkon kuormaa vastaan. 100 Mbit/s 4K60:lle on testattu oletus.</string>
+    <string name="summary_seekbar_bitrate">Kuvanlaatu verkon kuormaa vastaan. 80 Mbit/s 4K60:lle on testattu oletus.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbit/s</string>
     <string name="title_resolution_scale_factor">Virtuaalinäytön skaala</string>
     <string name="summary_resolution_scale_factor">Virtuaalinäytön koko suhteessa suoratoistoon, prosentteina.</string>

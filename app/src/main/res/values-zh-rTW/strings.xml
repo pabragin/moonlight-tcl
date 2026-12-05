@@ -131,7 +131,7 @@
     <string name="title_fps_list">幀率</string>
     <string name="summary_fps_list">此電視為 60：它的螢幕沒有更快的模式。</string>
     <string name="title_seekbar_bitrate">位元率</string>
-    <string name="summary_seekbar_bitrate">畫質與網路負載的取捨。4K60 搭配 100 Mbps 是經過測試的預設值。</string>
+    <string name="summary_seekbar_bitrate">畫質與網路負載的取捨。4K60 搭配 80 Mbps 是經過測試的預設值。</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">虛擬顯示器縮放</string>
     <string name="summary_resolution_scale_factor">虛擬顯示器相對於串流的大小，以百分比表示。</string>

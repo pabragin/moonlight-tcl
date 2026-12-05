@@ -164,7 +164,7 @@
     <string name="title_fps_list">Frame rate</string>
     <string name="summary_fps_list">60 on this TV: its screen has no faster mode.</string>
     <string name="title_seekbar_bitrate">Bitrate</string>
-    <string name="summary_seekbar_bitrate">Picture quality against network load. 100 Mbps at 4K60 is the tested default.</string>
+    <string name="summary_seekbar_bitrate">Picture quality against network load. 80 Mbps at 4K60 is the tested default.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Virtual display scale</string>
     <string name="summary_resolution_scale_factor">Size of the virtual display relative to the stream, in percent.</string>

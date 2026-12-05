@@ -131,7 +131,7 @@
     <string name="title_fps_list">Framerate</string>
     <string name="summary_fps_list">60 op deze tv: het scherm heeft geen snellere modus.</string>
     <string name="title_seekbar_bitrate">Bitrate</string>
-    <string name="summary_seekbar_bitrate">Beeldkwaliteit tegenover netwerkbelasting. 100 Mbps bij 4K60 is de geteste standaard.</string>
+    <string name="summary_seekbar_bitrate">Beeldkwaliteit tegenover netwerkbelasting. 80 Mbps bij 4K60 is de geteste standaard.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Schaal van het virtuele scherm</string>
     <string name="summary_resolution_scale_factor">Grootte van het virtuele scherm ten opzichte van de stream, in procenten.</string>

@@ -131,7 +131,7 @@
     <string name="title_fps_list">Tốc độ khung hình</string>
     <string name="summary_fps_list">60 trên TV này: màn hình không có chế độ nhanh hơn.</string>
     <string name="title_seekbar_bitrate">Tốc độ bit</string>
-    <string name="summary_seekbar_bitrate">Chất lượng hình so với tải mạng. 100 Mbps ở 4K60 là mặc định đã kiểm chứng.</string>
+    <string name="summary_seekbar_bitrate">Chất lượng hình so với tải mạng. 80 Mbps ở 4K60 là mặc định đã kiểm chứng.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Tỷ lệ màn hình ảo</string>
     <string name="summary_resolution_scale_factor">Kích thước màn hình ảo so với luồng truyền phát, tính theo phần trăm.</string>

@@ -131,7 +131,7 @@
     <string name="title_fps_list">フレームレート</string>
     <string name="summary_fps_list">このテレビでは60。画面にこれより速いモードはありません。</string>
     <string name="title_seekbar_bitrate">ビットレート</string>
-    <string name="summary_seekbar_bitrate">画質とネットワーク負荷のバランス。4K60で100 Mbpsが検証済みの初期値です。</string>
+    <string name="summary_seekbar_bitrate">画質とネットワーク負荷のバランス。4K60で80 Mbpsが検証済みの初期値です。</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">仮想ディスプレイの倍率</string>
     <string name="summary_resolution_scale_factor">ストリームに対する仮想ディスプレイの大きさ (パーセント)。</string>

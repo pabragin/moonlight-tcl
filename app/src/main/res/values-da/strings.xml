@@ -131,7 +131,7 @@
     <string name="title_fps_list">Billedfrekvens</string>
     <string name="summary_fps_list">60 på dette tv: skærmen har ingen hurtigere tilstand.</string>
     <string name="title_seekbar_bitrate">Bitrate</string>
-    <string name="summary_seekbar_bitrate">Billedkvalitet mod netværksbelastning. 100 Mbit/s ved 4K60 er den testede standard.</string>
+    <string name="summary_seekbar_bitrate">Billedkvalitet mod netværksbelastning. 80 Mbit/s ved 4K60 er den testede standard.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbit/s</string>
     <string name="title_resolution_scale_factor">Skalering af virtuel skærm</string>
     <string name="summary_resolution_scale_factor">Den virtuelle skærms størrelse i forhold til streamen, i procent.</string>

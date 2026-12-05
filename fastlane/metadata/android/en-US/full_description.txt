@@ -11,7 +11,7 @@
 <li>PCs as chips, apps as posters, an action panel on Menu or Y, two-pane settings</li>
 <li>An on-screen keyboard with dictation, driven by the gamepad or the remote</li>
 <li>A card when a pad joins, runs low or goes on the charger</li>
-<li>Defaults set for a 4K TV: 3840×2160, 60 FPS, HEVC, HDR, 100 Mbps</li>
+<li>Defaults set for a 4K TV: 3840×2160, 60 FPS, HEVC, HDR, 80 Mbps</li>
 <li><i>moonlight-tcl://</i> links to start a stream from Home Assistant</li>
 </ul>
 

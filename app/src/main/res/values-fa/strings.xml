@@ -131,7 +131,7 @@
     <string name="title_fps_list">نرخ فریم</string>
     <string name="summary_fps_list">در این تلویزیون 60: صفحه آن حالت سریع‌تری ندارد.</string>
     <string name="title_seekbar_bitrate">نرخ بیت</string>
-    <string name="summary_seekbar_bitrate">کیفیت تصویر در برابر بار شبکه. 100 Mbps برای 4K60 مقدار آزموده‌شده است.</string>
+    <string name="summary_seekbar_bitrate">کیفیت تصویر در برابر بار شبکه. 80 Mbps برای 4K60 مقدار آزموده‌شده است.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">مقیاس نمایشگر مجازی</string>
     <string name="summary_resolution_scale_factor">اندازه نمایشگر مجازی نسبت به استریم، به درصد.</string>

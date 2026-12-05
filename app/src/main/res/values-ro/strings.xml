@@ -131,7 +131,7 @@
     <string name="title_fps_list">Rată de cadre</string>
     <string name="summary_fps_list">60 pe acest TV: ecranul lui nu are un mod mai rapid.</string>
     <string name="title_seekbar_bitrate">Rată de biți</string>
-    <string name="summary_seekbar_bitrate">Calitatea imaginii contra încărcării rețelei. 100 Mbps la 4K60 este valoarea testată.</string>
+    <string name="summary_seekbar_bitrate">Calitatea imaginii contra încărcării rețelei. 80 Mbps la 4K60 este valoarea testată.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Scara ecranului virtual</string>
     <string name="summary_resolution_scale_factor">Mărimea ecranului virtual față de transmisie, în procente.</string>

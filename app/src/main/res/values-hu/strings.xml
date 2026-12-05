@@ -131,7 +131,7 @@
     <string name="title_fps_list">Képfrissítés</string>
     <string name="summary_fps_list">Ezen a tévén 60: a képernyőnek nincs gyorsabb módja.</string>
     <string name="title_seekbar_bitrate">Bitráta</string>
-    <string name="summary_seekbar_bitrate">Képminőség a hálózati terhelés ellenében. 4K60-nál 100 Mbit/s a tesztelt alapérték.</string>
+    <string name="summary_seekbar_bitrate">Képminőség a hálózati terhelés ellenében. 4K60-nál 80 Mbit/s a tesztelt alapérték.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbit/s</string>
     <string name="title_resolution_scale_factor">Virtuális kijelző mérete</string>
     <string name="summary_resolution_scale_factor">A virtuális kijelző mérete a streamhez képest, százalékban.</string>

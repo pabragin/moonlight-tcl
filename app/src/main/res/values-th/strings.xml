@@ -131,7 +131,7 @@
     <string name="title_fps_list">อัตราเฟรม</string>
     <string name="summary_fps_list">60 สำหรับทีวีนี้: หน้าจอไม่มีโหมดที่เร็วกว่านี้</string>
     <string name="title_seekbar_bitrate">บิตเรต</string>
-    <string name="summary_seekbar_bitrate">คุณภาพภาพแลกกับภาระเครือข่าย 100 Mbps ที่ 4K60 คือค่าเริ่มต้นที่ทดสอบแล้ว</string>
+    <string name="summary_seekbar_bitrate">คุณภาพภาพแลกกับภาระเครือข่าย 80 Mbps ที่ 4K60 คือค่าเริ่มต้นที่ทดสอบแล้ว</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">สเกลจอเสมือน</string>
     <string name="summary_resolution_scale_factor">ขนาดของจอเสมือนเทียบกับสตรีม เป็นเปอร์เซ็นต์</string>

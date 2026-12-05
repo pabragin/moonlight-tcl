@@ -131,7 +131,7 @@
     <string name="title_fps_list">프레임 속도</string>
     <string name="summary_fps_list">이 TV에서는 60. 화면에 더 빠른 모드가 없습니다.</string>
     <string name="title_seekbar_bitrate">비트레이트</string>
-    <string name="summary_seekbar_bitrate">화질과 네트워크 부하의 균형. 4K60에서 100 Mbps가 검증된 기본값입니다.</string>
+    <string name="summary_seekbar_bitrate">화질과 네트워크 부하의 균형. 4K60에서 80 Mbps가 검증된 기본값입니다.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">가상 디스플레이 배율</string>
     <string name="summary_resolution_scale_factor">스트림 대비 가상 디스플레이의 크기 (퍼센트).</string>

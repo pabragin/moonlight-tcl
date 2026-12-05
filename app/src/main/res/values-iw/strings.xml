@@ -131,7 +131,7 @@
     <string name="title_fps_list">קצב פריימים</string>
     <string name="summary_fps_list">60 בטלוויזיה הזו: למסך שלה אין מצב מהיר יותר.</string>
     <string name="title_seekbar_bitrate">קצב סיביות</string>
-    <string name="summary_seekbar_bitrate">איכות תמונה מול עומס על הרשת. 100 Mbps ב-4K60 היא ברירת המחדל הבדוקה.</string>
+    <string name="summary_seekbar_bitrate">איכות תמונה מול עומס על הרשת. 80 Mbps ב-4K60 היא ברירת המחדל הבדוקה.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">קנה מידה של התצוגה הווירטואלית</string>
     <string name="summary_resolution_scale_factor">גודל התצוגה הווירטואלית ביחס לסטרים, באחוזים.</string>

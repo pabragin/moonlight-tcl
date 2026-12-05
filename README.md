@@ -106,14 +106,14 @@ with dictation driven by the gamepad or the remote. A card when a pad joins, run
 2. **Install** with a file manager, the Downloader app or `adb install`. A new version installs over any earlier Moonlight TCL build.
 3. **Pair**: open the app, choose your PC, type the PIN into Sunshine or Apollo. Coming from Artemis or Moonlight, pair again:
    pairings and settings are per app.
-4. **Play.** The defaults are already set for a 4K TV: 3840×2160, 60 FPS, HEVC, HDR on, 100 Mbps, frame delivery "Lowest latency". When the
+4. **Play.** The defaults are already set for a 4K TV: 3840×2160, 60 FPS, HEVC, HDR on, 80 Mbps, frame delivery "Lowest latency". When the
    app asks once for the Nearby devices (Bluetooth) permission, say yes: that is what lets rumble reach Bluetooth gamepads.
 
 | | |
 |---|---|
 | **TV** | TCL Google TV on Android 14 firmware: C8K, C6K, QM6K, QM8K and similar. Android 14 and `armeabi-v7a` only. |
 | **PC** | [Sunshine](https://github.com/LizardByte/Sunshine) or [Apollo](https://github.com/ClassicOldSong/Apollo). HDR needs a GPU that encodes HEVC Main 10 and an HDR game. |
-| **Network** | A cable, not Wi-Fi. Best is Ethernet through a **USB gigabit adapter**: the hop to the PC is under a millisecond. The TV's own port is 100 Mbps, too small for a 100 Mbps stream; on it, keep the bitrate at 80 Mbps or lower. On Wi-Fi, turn off Wi-Fi scanning (see [Set up the TV](#set-up-the-tv)). |
+| **Network** | A cable, not Wi-Fi. Best is Ethernet through a **USB gigabit adapter**: the hop to the PC is under a millisecond. The TV's own port is 100 Mbps: the default 80 Mbps fits it, a higher bitrate needs the adapter. On Wi-Fi, turn off Wi-Fi scanning (see [Set up the TV](#set-up-the-tv)). |
 | **Gamepad** | Any pad the TV sees. Rumble over Bluetooth is verified on Xbox pads; a pad on a USB cable goes through Moonlight's own USB driver. |
 
 > [!IMPORTANT]
@@ -198,7 +198,8 @@ Frames that actually reach the screen while spinning the camera in a heavy scene
 
 | You want | Set | What you get |
 |---|---|---|
-| The default | **100 Mbps** | A picture essentially transparent for a real-time encoder; 60 frames per second in nearly every scene. |
+| The default | **80 Mbps** | Fits the TV's built-in 100 Mbps port together with audio and overhead. |
+| A sharper picture | 100 Mbps | A picture essentially transparent for a real-time encoder; 60 frames per second in nearly every scene. Needs the USB gigabit adapter. |
 | Smoothness in every scene | 60 Mbps | 60 frames per second everywhere, a slightly softer picture. Anything in between behaves accordingly. |
 | The last bit of detail | 120 Mbps | Dark HDR scenes at their best; dips to about 40 frames per second in the heaviest moments, the decoder has no headroom left. |
 | Latency over sharpness | 2560×1440 | 7 ms of decode instead of 13; the TV scales it to the panel. Stay on HEVC. |
@@ -278,7 +279,7 @@ so none are used.
 - The decoder is always asked for every low-latency option it accepts; the video threads run at display priority and are
   registered with Android's performance hints (ADPF); the app is declared a game.
 - The video is the only layer on screen, which keeps the TV's compositor on its fast path.
-- Defaults for a 4K TV: 3840×2160, 60 FPS, 100 Mbps, HEVC, HDR on, frame delivery "Lowest latency".
+- Defaults for a 4K TV: 3840×2160, 60 FPS, 80 Mbps, HEVC, HDR on, frame delivery "Lowest latency".
 
 </details>
 
@@ -389,7 +390,7 @@ and the jitter is what drops frames. On Ethernet the TV reaches the PC in under 
 picks it up without drivers and the link negotiates 1000 Mbps. All the numbers in this README were measured on such a link.
 
 **No USB adapter? Use the built-in port anyway.** A 100 Mbps cable still beats Wi-Fi: the latency stays flat, it only caps the
-bitrate. Set 80 Mbps or lower in Moonlight TCL so the video, audio and overhead fit.
+bitrate. The default 80 Mbps fits with audio and overhead; do not go higher on this port.
 
 **Wi-Fi only? Turn off Wi-Fi scanning.** Settings → Privacy → Location: turn off Location and the Wi-Fi scanning switch
 ("Always allow scanning"). While it is on, the TV keeps leaving its channel to look for networks, and every trip shows up as a

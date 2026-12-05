@@ -131,7 +131,7 @@
     <string name="title_fps_list">फ़्रेम रेट</string>
     <string name="summary_fps_list">इस टीवी पर 60: इसकी स्क्रीन में इससे तेज़ मोड नहीं है।</string>
     <string name="title_seekbar_bitrate">बिटरेट</string>
-    <string name="summary_seekbar_bitrate">तस्वीर की गुणवत्ता बनाम नेटवर्क पर बोझ। 4K60 पर 100 Mbps परखा हुआ डिफ़ॉल्ट है।</string>
+    <string name="summary_seekbar_bitrate">तस्वीर की गुणवत्ता बनाम नेटवर्क पर बोझ। 4K60 पर 80 Mbps परखा हुआ डिफ़ॉल्ट है।</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">वर्चुअल डिस्प्ले का स्केल</string>
     <string name="summary_resolution_scale_factor">स्ट्रीम के मुकाबले वर्चुअल डिस्प्ले का आकार, प्रतिशत में।</string>

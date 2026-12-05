@@ -131,7 +131,7 @@
     <string name="title_fps_list">Ρυθμός καρέ</string>
     <string name="summary_fps_list">60 σε αυτή την τηλεόραση: η οθόνη της δεν έχει ταχύτερη λειτουργία.</string>
     <string name="title_seekbar_bitrate">Ρυθμός bit</string>
-    <string name="summary_seekbar_bitrate">Ποιότητα εικόνας έναντι φόρτου δικτύου. Τα 100 Mbps σε 4K60 είναι η δοκιμασμένη προεπιλογή.</string>
+    <string name="summary_seekbar_bitrate">Ποιότητα εικόνας έναντι φόρτου δικτύου. Τα 80 Mbps σε 4K60 είναι η δοκιμασμένη προεπιλογή.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Κλίμακα εικονικής οθόνης</string>
     <string name="summary_resolution_scale_factor">Μέγεθος της εικονικής οθόνης σε σχέση με τη ροή, σε ποσοστό.</string>

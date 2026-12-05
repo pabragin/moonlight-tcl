@@ -131,7 +131,7 @@
     <string name="title_fps_list">معدل الإطارات</string>
     <string name="summary_fps_list">60 على هذا التلفاز: شاشته لا تدعم وضعًا أسرع.</string>
     <string name="title_seekbar_bitrate">معدل البت</string>
-    <string name="summary_seekbar_bitrate">جودة الصورة مقابل حِمل الشبكة. 100 Mbps عند 4K60 هو الإعداد الافتراضي المُجرَّب.</string>
+    <string name="summary_seekbar_bitrate">جودة الصورة مقابل حِمل الشبكة. 80 Mbps عند 4K60 هو الإعداد الافتراضي المُجرَّب.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">مقياس الشاشة الافتراضية</string>
     <string name="summary_resolution_scale_factor">حجم الشاشة الافتراضية نسبةً إلى البث، بالنسبة المئوية.</string>

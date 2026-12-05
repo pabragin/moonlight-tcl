@@ -131,7 +131,7 @@
     <string name="title_fps_list">Fréquence d\'images</string>
     <string name="summary_fps_list">60 sur ce téléviseur : son écran n\'a pas de mode plus rapide.</string>
     <string name="title_seekbar_bitrate">Débit</string>
-    <string name="summary_seekbar_bitrate">Qualité d\'image contre charge réseau. 100 Mbit/s en 4K60 est la valeur testée par défaut.</string>
+    <string name="summary_seekbar_bitrate">Qualité d\'image contre charge réseau. 80 Mbit/s en 4K60 est la valeur testée par défaut.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbit/s</string>
     <string name="title_resolution_scale_factor">Échelle de l\'écran virtuel</string>
     <string name="summary_resolution_scale_factor">Taille de l\'écran virtuel par rapport au stream, en pourcentage.</string>

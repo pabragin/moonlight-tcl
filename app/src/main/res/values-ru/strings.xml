@@ -83,7 +83,7 @@
     <string name="title_resolution_list">Разрешение</string>
     <string name="summary_resolution_list">Выше — чётче, ниже — легче сети и ПК.</string>
     <string name="title_seekbar_bitrate">Битрейт</string>
-    <string name="summary_seekbar_bitrate">Качество картинки против нагрузки на сеть. 100 Мбит/с для 4K60 — проверенное значение.</string>
+    <string name="summary_seekbar_bitrate">Качество картинки против нагрузки на сеть. 80 Мбит/с для 4K60 — проверенное значение.</string>
     <string name="title_checkbox_disable_warnings">Скрывать предупреждения о связи</string>
     <string name="summary_checkbox_disable_warnings">Без сообщений о слабой связи во время стрима.</string>
     <string name="video_scale_mode_stretch">Растянуть</string>

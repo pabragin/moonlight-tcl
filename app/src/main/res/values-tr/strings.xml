@@ -131,7 +131,7 @@
     <string name="title_fps_list">Kare hızı</string>
     <string name="summary_fps_list">Bu TV\'de 60: ekranı daha hızlı bir mod sunmuyor.</string>
     <string name="title_seekbar_bitrate">Bit hızı</string>
-    <string name="summary_seekbar_bitrate">Görüntü kalitesi ile ağ yükü arasındaki denge. 4K60 için 100 Mbps test edilmiş varsayılandır.</string>
+    <string name="summary_seekbar_bitrate">Görüntü kalitesi ile ağ yükü arasındaki denge. 4K60 için 80 Mbps test edilmiş varsayılandır.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Sanal ekran ölçeği</string>
     <string name="summary_resolution_scale_factor">Sanal ekranın yayına göre boyutu, yüzde olarak.</string>

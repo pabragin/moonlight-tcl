@@ -131,7 +131,7 @@
     <string name="title_fps_list">帧率</string>
     <string name="summary_fps_list">此电视为 60：它的屏幕没有更快的模式。</string>
     <string name="title_seekbar_bitrate">码率</string>
-    <string name="summary_seekbar_bitrate">画质与网络负载的权衡。4K60 下 100 Mbps 是经过测试的默认值。</string>
+    <string name="summary_seekbar_bitrate">画质与网络负载的权衡。4K60 下 80 Mbps 是经过测试的默认值。</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">虚拟显示器缩放</string>
     <string name="summary_resolution_scale_factor">虚拟显示器相对于串流的大小，以百分比表示。</string>

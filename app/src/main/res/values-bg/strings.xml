@@ -131,7 +131,7 @@
     <string name="title_fps_list">Кадрова честота</string>
     <string name="summary_fps_list">На този телевизор 60: екранът му няма по-бърз режим.</string>
     <string name="title_seekbar_bitrate">Битрейт</string>
-    <string name="summary_seekbar_bitrate">Качество на картината срещу натоварване на мрежата. 100 Мбит/с при 4K60 е проверената стойност по подразбиране.</string>
+    <string name="summary_seekbar_bitrate">Качество на картината срещу натоварване на мрежата. 80 Мбит/с при 4K60 е проверената стойност по подразбиране.</string>
     <string name="suffix_seekbar_bitrate_mbps">Мбит/с</string>
     <string name="title_resolution_scale_factor">Мащаб на виртуалния дисплей</string>
     <string name="summary_resolution_scale_factor">Размер на виртуалния дисплей спрямо стрийма, в проценти.</string>

@@ -131,7 +131,7 @@
     <string name="title_fps_list">Snímková frekvence</string>
     <string name="summary_fps_list">Na tomto televizoru 60: jeho obrazovka rychlejší režim nemá.</string>
     <string name="title_seekbar_bitrate">Datový tok</string>
-    <string name="summary_seekbar_bitrate">Kvalita obrazu proti zátěži sítě. 100 Mb/s při 4K60 je ověřená výchozí hodnota.</string>
+    <string name="summary_seekbar_bitrate">Kvalita obrazu proti zátěži sítě. 80 Mb/s při 4K60 je ověřená výchozí hodnota.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mb/s</string>
     <string name="title_resolution_scale_factor">Měřítko virtuálního displeje</string>
     <string name="summary_resolution_scale_factor">Velikost virtuálního displeje vůči streamu, v procentech.</string>

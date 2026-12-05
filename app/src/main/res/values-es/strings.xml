@@ -131,7 +131,7 @@
     <string name="title_fps_list">Frecuencia de fotogramas</string>
     <string name="summary_fps_list">60 en este televisor: su pantalla no tiene un modo más rápido.</string>
     <string name="title_seekbar_bitrate">Tasa de bits</string>
-    <string name="summary_seekbar_bitrate">Calidad de imagen frente a carga de red. 100 Mbps a 4K60 es el valor probado por defecto.</string>
+    <string name="summary_seekbar_bitrate">Calidad de imagen frente a carga de red. 80 Mbps a 4K60 es el valor probado por defecto.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Escala de la pantalla virtual</string>
     <string name="summary_resolution_scale_factor">Tamaño de la pantalla virtual respecto a la transmisión, en porcentaje.</string>

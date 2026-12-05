@@ -131,7 +131,7 @@
     <string name="title_fps_list">Frame rate</string>
     <string name="summary_fps_list">60 di TV ini: layarnya tidak punya mode yang lebih cepat.</string>
     <string name="title_seekbar_bitrate">Bitrate</string>
-    <string name="summary_seekbar_bitrate">Kualitas gambar versus beban jaringan. 100 Mbps pada 4K60 adalah default yang sudah diuji.</string>
+    <string name="summary_seekbar_bitrate">Kualitas gambar versus beban jaringan. 80 Mbps pada 4K60 adalah default yang sudah diuji.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Skala layar virtual</string>
     <string name="summary_resolution_scale_factor">Ukuran layar virtual relatif terhadap stream, dalam persen.</string>

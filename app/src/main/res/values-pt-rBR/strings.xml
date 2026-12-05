@@ -131,7 +131,7 @@
     <string name="title_fps_list">Taxa de quadros</string>
     <string name="summary_fps_list">60 nesta TV: a tela não tem modo mais rápido.</string>
     <string name="title_seekbar_bitrate">Taxa de bits</string>
-    <string name="summary_seekbar_bitrate">Qualidade da imagem contra carga na rede. 100 Mbps em 4K60 é o valor testado.</string>
+    <string name="summary_seekbar_bitrate">Qualidade da imagem contra carga na rede. 80 Mbps em 4K60 é o valor testado.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbps</string>
     <string name="title_resolution_scale_factor">Escala da tela virtual</string>
     <string name="summary_resolution_scale_factor">Tamanho da tela virtual em relação à transmissão, em porcentagem.</string>

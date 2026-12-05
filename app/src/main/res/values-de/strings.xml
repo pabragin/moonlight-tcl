@@ -131,7 +131,7 @@
     <string name="title_fps_list">Bildrate</string>
     <string name="summary_fps_list">60 auf diesem Fernseher: sein Bildschirm hat keinen schnelleren Modus.</string>
     <string name="title_seekbar_bitrate">Bitrate</string>
-    <string name="summary_seekbar_bitrate">Bildqualität gegen Netzwerklast. 100 Mbit/s bei 4K60 ist der getestete Standard.</string>
+    <string name="summary_seekbar_bitrate">Bildqualität gegen Netzwerklast. 80 Mbit/s bei 4K60 ist der getestete Standard.</string>
     <string name="suffix_seekbar_bitrate_mbps">Mbit/s</string>
     <string name="title_resolution_scale_factor">Skalierung des virtuellen Displays</string>
     <string name="summary_resolution_scale_factor">Größe des virtuellen Displays relativ zum Stream, in Prozent.</string>
