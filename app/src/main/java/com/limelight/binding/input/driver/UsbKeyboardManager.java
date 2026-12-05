@@ -22,7 +22,7 @@ import com.limelight.R;
 import com.limelight.nvstream.jni.MoonBridge;
 
 import java.util.ArrayList;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -40,7 +40,8 @@ public final class UsbKeyboardManager {
 
     private static final int TRANSFER_TIMEOUT_MS = 200;
 
-    private static final List<UsbInputDriver.Factory> DRIVER_FACTORIES = Collections.singletonList(
+    private static final List<UsbInputDriver.Factory> DRIVER_FACTORIES = Arrays.asList(
+            LogitechUnifyingDriver.FACTORY,
             UsbBootKeyboardDriver.FACTORY
     );
 

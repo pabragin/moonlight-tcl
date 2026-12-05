@@ -1849,21 +1849,101 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             return;
         }
         if (usbKeyboardManager == null) {
-            usbKeyboardManager = new UsbKeyboardManager(this, (wireKey, down, modifiers, hidUsage) -> {
-                if (!connected || conn == null || !hasWindowFocus()
-                        || (onScreenKeyboard != null && onScreenKeyboard.isShowing())
-                        || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
-                    return;
+            usbKeyboardManager = new UsbKeyboardManager(this, new UsbHidKeyboardParser.Listener() {
+                @Override
+                public void onKey(short wireKey, boolean down, byte modifiers, int hidUsage) {
+                    if (!connected || conn == null || !hasWindowFocus()
+                            || (onScreenKeyboard != null && onScreenKeyboard.isShowing())
+                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                        return;
+                    }
+                    int androidKeyCode = UsbHidKeyboardParser.hidUsageToAndroidKeyCode(hidUsage);
+                    if (androidKeyCode != KeyEvent.KEYCODE_UNKNOWN && handleSpecialKeys(androidKeyCode, down)) {
+                        return;
+                    }
+                    if (!grabbedInput) {
+                        return;
+                    }
+                    sendTrackedKeyboardInput(wireKey, down ? KeyboardPacket.KEY_DOWN : KeyboardPacket.KEY_UP,
+                            modifiers, (byte) 0);
                 }
-                int androidKeyCode = UsbHidKeyboardParser.hidUsageToAndroidKeyCode(hidUsage);
-                if (androidKeyCode != KeyEvent.KEYCODE_UNKNOWN && handleSpecialKeys(androidKeyCode, down)) {
-                    return;
+
+                @Override
+                public void onMouseMove(int dx, int dy) {
+                    if (!connected || conn == null || !grabbedInput || !hasWindowFocus()
+                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                        return;
+                    }
+                    float speed = prefConfig.mouseSpeed / 100f;
+                    short scaledX = mouseDeltaX.scaleToShort(dx, speed);
+                    short scaledY = mouseDeltaY.scaleToShort(dy, speed);
+                    if (scaledX != 0 || scaledY != 0) {
+                        if (prefConfig.absoluteMouseMode) {
+                            conn.sendMouseMoveAsMousePosition(scaledX, scaledY,
+                                    (short) streamContainer.getWidth(), (short) streamContainer.getHeight());
+                        } else {
+                            conn.sendMouseMove(scaledX, scaledY);
+                        }
+                    }
                 }
-                if (!grabbedInput) {
-                    return;
+
+                @Override
+                public void onMouseButton(byte button, boolean down) {
+                    if (!connected || conn == null || !grabbedInput || !hasWindowFocus()
+                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                        return;
+                    }
+                    if ((button == MouseButtonPacket.BUTTON_X1 || button == MouseButtonPacket.BUTTON_X2)
+                            && !prefConfig.mouseNavButtons) {
+                        return;
+                    }
+                    sendTrackedMouseButton(button, down);
                 }
-                sendTrackedKeyboardInput(wireKey, down ? KeyboardPacket.KEY_DOWN : KeyboardPacket.KEY_UP,
-                        modifiers, (byte) 0);
+
+                @Override
+                public void onMouseScroll(int vTicks, int hTicks) {
+                    if (!connected || conn == null || !grabbedInput || !hasWindowFocus()
+                            || mouseScrollHandler == null
+                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                        return;
+                    }
+                    mouseScrollHandler.onScrollAxes(vTicks, hTicks, SystemClock.uptimeMillis());
+                }
+
+                @Override
+                public void onHighResScroll(short vUnits, short hUnits) {
+                    if (!connected || conn == null || !grabbedInput || !hasWindowFocus()
+                            || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                        return;
+                    }
+                    if (vUnits != 0) {
+                        conn.sendMouseHighResScroll(vUnits);
+                    }
+                    if (hUnits != 0) {
+                        conn.sendMouseHighResHScroll(hUnits);
+                    }
+                }
+
+                @Override
+                public void onTvVolumeKey(int consumerUsage) {
+                    AudioManager am = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                    if (am == null) {
+                        return;
+                    }
+                    switch (consumerUsage) {
+                        case UsbHidKeyboardParser.CONSUMER_VOLUME_UP:
+                            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_RAISE, AudioManager.FLAG_SHOW_UI);
+                            break;
+                        case UsbHidKeyboardParser.CONSUMER_VOLUME_DOWN:
+                            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_LOWER, AudioManager.FLAG_SHOW_UI);
+                            break;
+                        case UsbHidKeyboardParser.CONSUMER_MUTE:
+                            am.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, AudioManager.FLAG_SHOW_UI);
+                            break;
+                        default:
+                            break;
+                    }
+                }
             });
         }
         usbKeyboardManager.start();

@@ -3,12 +3,35 @@ package com.limelight.binding.input.driver;
 import android.view.KeyEvent;
 
 import com.limelight.nvstream.input.KeyboardPacket;
+import com.limelight.nvstream.input.MouseButtonPacket;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 /**
- * Stateful parser and diff engine for standard USB HID Boot Keyboard reports.
+ * Stateful parser and diff engine for standard USB HID Boot Keyboard, Mouse, and Consumer
+ * Control reports across one or more logical device slots.
  */
 public final class UsbHidKeyboardParser {
     private static final int KEY_PREFIX = 0x80;
+    public static final int MAX_SLOT = 6;
+    private static final int SLOT_BOOT = 0;
+
+    public static final int CONSUMER_SCAN_NEXT = 0x00B5;
+    public static final int CONSUMER_SCAN_PREV = 0x00B6;
+    public static final int CONSUMER_STOP = 0x00B7;
+    public static final int CONSUMER_PLAY_PAUSE = 0x00CD;
+    public static final int CONSUMER_MUTE = 0x00E2;
+    public static final int CONSUMER_VOLUME_UP = 0x00E9;
+    public static final int CONSUMER_VOLUME_DOWN = 0x00EA;
+    public static final int CONSUMER_MEDIA_SELECT = 0x0183;
+    public static final int CONSUMER_MAIL = 0x018A;
+    public static final int CONSUMER_CALCULATOR = 0x0192;
+    public static final int CONSUMER_BROWSER_SEARCH = 0x0221;
+    public static final int CONSUMER_BROWSER_HOME = 0x0223;
+    public static final int CONSUMER_BROWSER_BACK = 0x0224;
+    public static final int CONSUMER_BROWSER_FORWARD = 0x0225;
+    public static final int CONSUMER_BROWSER_REFRESH = 0x0227;
 
     private static final int[] MODIFIER_VKS = {
             0xA2, // bit 0: Left Ctrl
@@ -21,12 +44,53 @@ public final class UsbHidKeyboardParser {
             0x5C  // bit 7: Right GUI (Win)
     };
 
+    private static final byte[] MOUSE_BUTTON_MAP = {
+            MouseButtonPacket.BUTTON_LEFT,
+            MouseButtonPacket.BUTTON_RIGHT,
+            MouseButtonPacket.BUTTON_MIDDLE,
+            MouseButtonPacket.BUTTON_X1,
+            MouseButtonPacket.BUTTON_X2
+    };
+
     public interface Listener {
         void onKey(short wireKey, boolean down, byte modifiers, int hidUsage);
+        void onMouseMove(int dx, int dy);
+        void onMouseButton(byte button, boolean down);
+        void onMouseScroll(int vTicks, int hTicks);
+        void onHighResScroll(short vUnits, short hUnits);
+        void onTvVolumeKey(int consumerUsage);
     }
 
-    private int heldModifiers = 0;
-    private final int[] heldKeys = new int[6];
+    private static final class SlotState {
+        int modifiers = 0;
+        final int[] keyUsages = new int[6];
+        final int[] consumerUsages = new int[2];
+        int mouseButtons = 0;
+        boolean touchpadButton = false;
+        boolean tapDragButton = false;
+
+        void clear() {
+            modifiers = 0;
+            for (int i = 0; i < keyUsages.length; i++) {
+                keyUsages[i] = 0;
+            }
+            consumerUsages[0] = 0;
+            consumerUsages[1] = 0;
+            mouseButtons = 0;
+            touchpadButton = false;
+            tapDragButton = false;
+        }
+    }
+
+    private final SlotState[] slots = new SlotState[MAX_SLOT + 1];
+    private int emittedModifiers = 0;
+    private int emittedMouseButtons = 0;
+
+    public UsbHidKeyboardParser() {
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = new SlotState();
+        }
+    }
 
     public static short toWireKey(int windowsVk) {
         return (short) ((KEY_PREFIX << 8) | (windowsVk & 0xFF));
@@ -145,11 +209,22 @@ public final class UsbHidKeyboardParser {
     }
 
     public void processBootKeyboardReport(byte[] data, int offset, int length, boolean hasReservedByte, Listener listener) {
+        processKeyboardReportForSlot(SLOT_BOOT, data, offset, length, hasReservedByte, listener);
+    }
+
+    public void processKeyboardReportForSlot(int slot,
+                                             byte[] data,
+                                             int offset,
+                                             int length,
+                                             boolean hasReservedByte,
+                                             Listener listener) {
         int minLength = hasReservedByte ? 8 : 7;
-        if (data == null || listener == null || offset < 0 || offset + minLength > length) {
+        if (slot < 0 || slot > MAX_SLOT || data == null || listener == null ||
+                offset < 0 || offset + minLength > length) {
             return;
         }
 
+        SlotState slotState = slots[slot];
         int newMods = data[offset] & 0xFF;
         int keysOffset = offset + (hasReservedByte ? 2 : 1);
 
@@ -163,76 +238,233 @@ public final class UsbHidKeyboardParser {
             newKeys[i] = usage;
         }
 
-        // 1. Non-modifier keys newly released
-        for (int held : heldKeys) {
-            if (isValidKeyUsage(held) && !containsUsage(newKeys, held)) {
+        // 1. Non-modifier keys newly released in this slot (and not held by another slot)
+        for (int held : slotState.keyUsages) {
+            if (isValidKeyUsage(held) && !containsUsage(newKeys, held) && !isKeyHeldInOtherSlot(slot, held)) {
                 int vk = hidUsageToWindowsVk(held);
                 if (vk != 0) {
-                    listener.onKey(toWireKey(vk), false, hidModifierByteToMoonlight(heldModifiers), held);
+                    listener.onKey(toWireKey(vk), false, hidModifierByteToMoonlight(emittedModifiers), held);
                 }
             }
         }
 
-        // 2. Newly pressed modifiers
-        int newlyPressedMods = newMods & ~heldModifiers;
+        // 2. Newly pressed modifiers (OR'd across all active slots)
+        int newAggMods = computeAggregateModifiers(slot, newMods);
+        int newlyPressedMods = newAggMods & ~emittedModifiers;
         for (int bit = 0; bit < 8; bit++) {
             int mask = 1 << bit;
             if ((newlyPressedMods & mask) != 0) {
-                heldModifiers |= mask;
-                listener.onKey(toWireKey(MODIFIER_VKS[bit]), true, hidModifierByteToMoonlight(heldModifiers), 0xE0 + bit);
+                emittedModifiers |= mask;
+                listener.onKey(toWireKey(MODIFIER_VKS[bit]), true, hidModifierByteToMoonlight(emittedModifiers), 0xE0 + bit);
             }
         }
 
-        // 3. Non-modifier keys newly pressed
+        // 3. Non-modifier keys newly pressed (ignoring keys already held by another slot)
         for (int usage : newKeys) {
-            if (isValidKeyUsage(usage) && !containsUsage(heldKeys, usage)) {
+            if (isValidKeyUsage(usage) && !containsUsage(slotState.keyUsages, usage) && !isKeyHeldInOtherSlot(slot, usage)) {
                 int vk = hidUsageToWindowsVk(usage);
                 if (vk != 0) {
-                    listener.onKey(toWireKey(vk), true, hidModifierByteToMoonlight(heldModifiers), usage);
+                    listener.onKey(toWireKey(vk), true, hidModifierByteToMoonlight(emittedModifiers), usage);
                 }
             }
         }
 
-        // 4. Newly released modifiers
-        int newlyReleasedMods = heldModifiers & ~newMods;
+        // 4. Newly released modifiers (only when released by all slots)
+        int newlyReleasedMods = emittedModifiers & ~newAggMods;
         for (int bit = 0; bit < 8; bit++) {
             int mask = 1 << bit;
             if ((newlyReleasedMods & mask) != 0) {
-                heldModifiers &= ~mask;
-                listener.onKey(toWireKey(MODIFIER_VKS[bit]), false, hidModifierByteToMoonlight(heldModifiers), 0xE0 + bit);
+                emittedModifiers &= ~mask;
+                listener.onKey(toWireKey(MODIFIER_VKS[bit]), false, hidModifierByteToMoonlight(emittedModifiers), 0xE0 + bit);
             }
         }
 
+        slotState.modifiers = newMods;
         for (int i = 0; i < 6; i++) {
             int usage = newKeys[i];
-            heldKeys[i] = isValidKeyUsage(usage) ? usage : 0;
+            slotState.keyUsages[i] = isValidKeyUsage(usage) ? usage : 0;
         }
+    }
+
+    public void updateTouchpadButton(int slot, boolean down, Listener listener) {
+        if (slot < 0 || slot > MAX_SLOT) {
+            return;
+        }
+        slots[slot].touchpadButton = down;
+        if (listener != null) {
+            syncMouseButtons(listener);
+        }
+    }
+
+    public void updateTapDragButton(int slot, boolean down, Listener listener) {
+        if (slot < 0 || slot > MAX_SLOT) {
+            return;
+        }
+        slots[slot].tapDragButton = down;
+        if (listener != null) {
+            syncMouseButtons(listener);
+        }
+    }
+
+    public boolean hasHeldMouseButtons() {
+        return emittedMouseButtons != 0;
+    }
+
+    private void syncMouseButtons(Listener listener) {
+        int effective = 0;
+        for (SlotState s : slots) {
+            effective |= s.mouseButtons | (s.touchpadButton ? 1 : 0) | (s.tapDragButton ? 1 : 0);
+        }
+        int changed = effective ^ emittedMouseButtons;
+        for (int bit = 0; bit < MOUSE_BUTTON_MAP.length; bit++) {
+            int mask = 1 << bit;
+            if ((changed & mask) != 0) {
+                listener.onMouseButton(MOUSE_BUTTON_MAP[bit], (effective & mask) != 0);
+            }
+        }
+        emittedMouseButtons = effective;
+    }
+
+    public void processMouseReport(int slot,
+                                   int buttonsMask,
+                                   int dx,
+                                   int dy,
+                                   int vWheel,
+                                   int hWheel,
+                                   boolean suppressMotionAndScroll,
+                                   Listener listener) {
+        if (slot < 0 || slot > MAX_SLOT || listener == null) {
+            return;
+        }
+        slots[slot].mouseButtons = buttonsMask & 0x1F;
+        syncMouseButtons(listener);
+
+        if (suppressMotionAndScroll) {
+            return;
+        }
+
+        if (dx != 0 || dy != 0) {
+            listener.onMouseMove(dx, dy);
+        }
+
+        if (vWheel != 0 || hWheel != 0) {
+            listener.onMouseScroll(vWheel, hWheel);
+        }
+    }
+
+    public void processConsumerReport(int slot, int usage0, int usage1, Listener listener) {
+        if (slot < 0 || slot > MAX_SLOT || listener == null) {
+            return;
+        }
+        SlotState slotState = slots[slot];
+        int[] newUsages = {usage0, usage1};
+
+        for (int held : slotState.consumerUsages) {
+            if (held != 0 && !containsUsage(newUsages, held) && !isConsumerHeldInOtherSlot(slot, held)) {
+                int mediaVk = consumerUsageToWindowsVk(held);
+                if (mediaVk != 0) {
+                    listener.onKey(toWireKey(mediaVk), false, hidModifierByteToMoonlight(emittedModifiers), 0);
+                }
+            }
+        }
+
+        for (int usage : newUsages) {
+            if (usage != 0 && !containsUsage(slotState.consumerUsages, usage)) {
+                if (isTvVolumeConsumerUsage(usage)) {
+                    listener.onTvVolumeKey(usage);
+                } else if (!isConsumerHeldInOtherSlot(slot, usage)) {
+                    int mediaVk = consumerUsageToWindowsVk(usage);
+                    if (mediaVk != 0) {
+                        listener.onKey(toWireKey(mediaVk), true, hidModifierByteToMoonlight(emittedModifiers), 0);
+                    }
+                }
+            }
+        }
+
+        slotState.consumerUsages[0] = newUsages[0];
+        slotState.consumerUsages[1] = newUsages[1];
     }
 
     public void releaseAll(Listener listener) {
         if (listener != null) {
-            for (int usage : heldKeys) {
-                if (isValidKeyUsage(usage)) {
-                    int vk = hidUsageToWindowsVk(usage);
-                    if (vk != 0) {
-                        listener.onKey(toWireKey(vk), false, hidModifierByteToMoonlight(heldModifiers), usage);
+            Set<Integer> uniqueKeys = new LinkedHashSet<>();
+            Set<Integer> uniqueConsumers = new LinkedHashSet<>();
+            for (SlotState s : slots) {
+                for (int usage : s.keyUsages) {
+                    if (isValidKeyUsage(usage)) {
+                        uniqueKeys.add(usage);
                     }
+                }
+                for (int usage : s.consumerUsages) {
+                    if (usage != 0) {
+                        uniqueConsumers.add(usage);
+                    }
+                }
+            }
+
+            for (int usage : uniqueKeys) {
+                int vk = hidUsageToWindowsVk(usage);
+                if (vk != 0) {
+                    listener.onKey(toWireKey(vk), false, hidModifierByteToMoonlight(emittedModifiers), usage);
+                }
+            }
+
+            for (int usage : uniqueConsumers) {
+                int mediaVk = consumerUsageToWindowsVk(usage);
+                if (mediaVk != 0) {
+                    listener.onKey(toWireKey(mediaVk), false, hidModifierByteToMoonlight(emittedModifiers), 0);
                 }
             }
 
             for (int bit = 0; bit < 8; bit++) {
                 int mask = 1 << bit;
-                if ((heldModifiers & mask) != 0) {
-                    heldModifiers &= ~mask;
-                    listener.onKey(toWireKey(MODIFIER_VKS[bit]), false, hidModifierByteToMoonlight(heldModifiers), 0xE0 + bit);
+                if ((emittedModifiers & mask) != 0) {
+                    emittedModifiers &= ~mask;
+                    listener.onKey(toWireKey(MODIFIER_VKS[bit]), false, hidModifierByteToMoonlight(emittedModifiers), 0xE0 + bit);
+                }
+            }
+
+            for (int bit = 0; bit < MOUSE_BUTTON_MAP.length; bit++) {
+                int mask = 1 << bit;
+                if ((emittedMouseButtons & mask) != 0) {
+                    listener.onMouseButton(MOUSE_BUTTON_MAP[bit], false);
                 }
             }
         }
 
-        heldModifiers = 0;
-        for (int i = 0; i < heldKeys.length; i++) {
-            heldKeys[i] = 0;
+        emittedModifiers = 0;
+        emittedMouseButtons = 0;
+        for (SlotState s : slots) {
+            s.clear();
         }
+    }
+
+    private int computeAggregateModifiers(int targetSlot, int newSlotMods) {
+        int agg = newSlotMods;
+        for (int i = 0; i < slots.length; i++) {
+            if (i != targetSlot) {
+                agg |= slots[i].modifiers;
+            }
+        }
+        return agg;
+    }
+
+    private boolean isKeyHeldInOtherSlot(int targetSlot, int usage) {
+        for (int i = 0; i < slots.length; i++) {
+            if (i != targetSlot && containsUsage(slots[i].keyUsages, usage)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean isConsumerHeldInOtherSlot(int targetSlot, int usage) {
+        for (int i = 0; i < slots.length; i++) {
+            if (i != targetSlot && containsUsage(slots[i].consumerUsages, usage)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isValidKeyUsage(int usage) {
@@ -246,5 +478,27 @@ public final class UsbHidKeyboardParser {
             }
         }
         return false;
+    }
+
+    private static boolean isTvVolumeConsumerUsage(int usage) {
+        return usage == CONSUMER_VOLUME_UP || usage == CONSUMER_VOLUME_DOWN || usage == CONSUMER_MUTE;
+    }
+
+    private static int consumerUsageToWindowsVk(int usage) {
+        switch (usage) {
+            case CONSUMER_BROWSER_BACK: return 0xA6;
+            case CONSUMER_BROWSER_FORWARD: return 0xA7;
+            case CONSUMER_BROWSER_REFRESH: return 0xA8;
+            case CONSUMER_BROWSER_SEARCH: return 0xAA;
+            case CONSUMER_BROWSER_HOME: return 0xAC;
+            case CONSUMER_SCAN_NEXT: return 0xB0;
+            case CONSUMER_SCAN_PREV: return 0xB1;
+            case CONSUMER_STOP: return 0xB2;
+            case CONSUMER_PLAY_PAUSE: return 0xB3;
+            case CONSUMER_MAIL: return 0xB4;
+            case CONSUMER_MEDIA_SELECT: return 0xB5;
+            case CONSUMER_CALCULATOR: return 0xB7;
+            default: return 0;
+        }
     }
 }

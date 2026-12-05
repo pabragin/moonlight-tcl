@@ -453,7 +453,7 @@
     <string name="title_seekbar_mouse_speed">Mouse speed</string>
     <string name="summary_seekbar_mouse_speed">Pointer speed for USB mice and touchpads.</string>
     <string name="title_checkbox_usb_keyboard_driver">Own driver for USB keyboards</string>
-    <string name="summary_checkbox_usb_keyboard_driver">USB keyboards go straight to the PC, so Win and Alt+Tab are not taken by the TV.</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB keyboards and Logitech Unifying receivers go straight to the PC, so Win and Alt+Tab are not taken by the TV.</string>
 
     <!-- Compliance -->
     <string name="failed_to_initiate_file_export">Failed to initiate file export: %s</string>

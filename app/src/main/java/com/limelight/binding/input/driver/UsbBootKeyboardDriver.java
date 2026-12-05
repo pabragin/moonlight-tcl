@@ -21,22 +21,11 @@ final class UsbBootKeyboardDriver implements UsbInputDriver {
     private static final int HID_REQ_SET_PROTOCOL = 0x0B;
     private static final int CONTROL_TIMEOUT_MS = 500;
     private static final int TEARDOWN_TIMEOUT_MS = 200;
-    private static final int LOGITECH_VID = 0x046D;
-    private static final int LOGITECH_PID_UNIFYING_1 = 0xC52B;
-    private static final int LOGITECH_PID_UNIFYING_2 = 0xC532;
-
-    private static boolean isLogitechUnifyingReceiver(UsbDevice device) {
-        if (device.getVendorId() != LOGITECH_VID) {
-            return false;
-        }
-        int pid = device.getProductId();
-        return pid == LOGITECH_PID_UNIFYING_1 || pid == LOGITECH_PID_UNIFYING_2;
-    }
 
     static final UsbInputDriver.Factory FACTORY = new UsbInputDriver.Factory() {
         @Override
         public boolean canClaim(UsbDevice device) {
-            return !isLogitechUnifyingReceiver(device) && UsbKeyboardManager.findHidInterface(
+            return UsbKeyboardManager.findHidInterface(
                     device, UsbConstants.USB_INTERFACE_SUBCLASS_BOOT, 1, 8) != null;
         }
 
@@ -45,9 +34,6 @@ final class UsbBootKeyboardDriver implements UsbInputDriver {
                                    UsbDeviceConnection connection,
                                    Handler mainHandler,
                                    UsbHidKeyboardParser.Listener listener) {
-            if (isLogitechUnifyingReceiver(device)) {
-                return null;
-            }
             UsbKeyboardManager.InterfaceMatch match = UsbKeyboardManager.findHidInterface(
                     device, UsbConstants.USB_INTERFACE_SUBCLASS_BOOT, 1, 8);
             if (match == null) {
