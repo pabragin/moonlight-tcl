@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Activează dacă Joy-Con-urile Nintendo nu sunt recunoscute.</string>
     <string name="title_debug_info">Informații de depanare</string>
     <string name="summary_debug_info">Gamepadurile conectate și un test de vibrație.</string>
+    <string name="title_seekbar_mouse_speed">Viteza mouse-ului</string>
+    <string name="summary_seekbar_mouse_speed">Viteza cursorului pentru mouse-uri și touchpaduri.</string>
     <string name="title_checkbox_force_qwerty">Aranjare QWERTY pentru tastatură</string>
     <string name="summary_checkbox_force_qwerty">Tastele unei tastaturi conectate sunt trimise ca pe aranjarea US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Driver propriu pentru tastaturi USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Tastaturile USB și receptoarele Logitech Unifying merg direct la PC, astfel încât Win și Alt+Tab nu sunt preluate de televizor. Nu se aplică tastaturilor Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Back trimite Win</string>
     <string name="summary_back_as_meta">Tasta Back a telecomenzii apasă Win pe PC.</string>
     <string name="title_back_as_guide">Back trimite Guide</string>

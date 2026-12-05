@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Ota käyttöön, jos Nintendon Joy-Con-ohjaimia ei tunnisteta.</string>
     <string name="title_debug_info">Vianetsintätiedot</string>
     <string name="summary_debug_info">Kytketyt ohjaimet ja tärinätesti.</string>
+    <string name="title_seekbar_mouse_speed">Hiiren nopeus</string>
+    <string name="summary_seekbar_mouse_speed">Osoittimen nopeus hiirille ja kosketuslevyille.</string>
     <string name="title_checkbox_force_qwerty">QWERTY-asettelu näppäimistölle</string>
     <string name="summary_checkbox_force_qwerty">Kytketyn näppäimistön näppäimet lähetetään kuin US-asettelussa.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Oma ajuri USB-näppäimistöille</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-näppäimistöt ja Logitech Unifying -vastaanottimet menevät suoraan PC:lle, joten televisio ei kaappaa Win- ja Alt+Tab-näppäimiä. Ei koske Bluetooth-näppäimistöjä.</string>
     <string name="title_checkbox_back_as_meta">Takaisin lähettää Win</string>
     <string name="summary_back_as_meta">Kaukosäätimen Takaisin-näppäin painaa Win-näppäintä PC:llä.</string>
     <string name="title_back_as_guide">Takaisin lähettää Guide</string>

@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Actívalo si los Joy-Con de Nintendo no se reconocen.</string>
     <string name="title_debug_info">Información de depuración</string>
     <string name="summary_debug_info">Mandos conectados y prueba de vibración.</string>
+    <string name="title_seekbar_mouse_speed">Velocidad del ratón</string>
+    <string name="summary_seekbar_mouse_speed">Velocidad del puntero para ratones y paneles táctiles.</string>
     <string name="title_checkbox_force_qwerty">Distribución QWERTY para teclado</string>
     <string name="summary_checkbox_force_qwerty">Las teclas de un teclado conectado se envían como en la distribución de EE. UU.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Controlador propio para teclados USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Los teclados USB y los receptores Logitech Unifying van directos al PC, así que el televisor no se queda con Win ni Alt+Tab. No afecta a los teclados Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Atrás envía Win</string>
     <string name="summary_back_as_meta">La tecla Atrás del control remoto pulsa Win en el PC.</string>
     <string name="title_back_as_guide">Atrás envía Guide</string>

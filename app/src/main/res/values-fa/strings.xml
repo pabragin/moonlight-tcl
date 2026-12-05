@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">اگر Joy-Con های Nintendo شناسایی نمی‌شوند، روشن کنید.</string>
     <string name="title_debug_info">اطلاعات اشکال‌زدایی</string>
     <string name="summary_debug_info">دسته‌های متصل و آزمایش لرزش.</string>
+    <string name="title_seekbar_mouse_speed">سرعت ماوس</string>
+    <string name="summary_seekbar_mouse_speed">سرعت نشانگر برای ماوس و تاچ‌پد.</string>
     <string name="title_checkbox_force_qwerty">چیدمان QWERTY برای صفحه‌کلید</string>
     <string name="summary_checkbox_force_qwerty">کلیدهای صفحه‌کلید متصل مانند چیدمان US فرستاده می‌شوند.</string>
+    <string name="title_checkbox_usb_keyboard_driver">درایور اختصاصی برای صفحه‌کلیدهای USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">صفحه‌کلیدهای USB و گیرنده‌های Logitech Unifying مستقیم به رایانه می‌روند تا تلویزیون Win و Alt+Tab را نگیرد. صفحه‌کلیدهای Bluetooth را شامل نمی‌شود.</string>
     <string name="title_checkbox_back_as_meta">Back کلید Win را می‌فرستد</string>
     <string name="summary_back_as_meta">دکمه Back کنترل از راه دور، Win را در رایانه فشار می‌دهد.</string>
     <string name="title_back_as_guide">Back دکمه Guide را می‌فرستد</string>

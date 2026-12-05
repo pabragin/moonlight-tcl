@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">NintendoのJoy-Conが認識されない場合にオンにしてください。</string>
     <string name="title_debug_info">デバッグ情報</string>
     <string name="summary_debug_info">接続中のゲームパッドと振動テスト。</string>
+    <string name="title_seekbar_mouse_speed">マウスの速度</string>
+    <string name="summary_seekbar_mouse_speed">マウスとタッチパッドのポインター速度です。</string>
     <string name="title_checkbox_force_qwerty">キーボードをQWERTY配列として扱う</string>
     <string name="summary_checkbox_force_qwerty">接続したキーボードのキーをUS配列として送ります。</string>
+    <string name="title_checkbox_usb_keyboard_driver">USBキーボード用の独自ドライバー</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USBキーボードとLogitech Unifyingレシーバーの入力を直接PCへ送るので、WinやAlt+Tabをテレビに取られません。Bluetoothキーボードは対象外です。</string>
     <string name="title_checkbox_back_as_meta">戻るボタンでWinを送る</string>
     <string name="summary_back_as_meta">リモコンの戻るボタンでPCのWinキーを押します。</string>
     <string name="title_back_as_guide">戻るボタンでGuideを送る</string>

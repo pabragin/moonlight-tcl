@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nintendo Joy-Con이 인식되지 않으면 켜세요.</string>
     <string name="title_debug_info">디버그 정보</string>
     <string name="summary_debug_info">연결된 게임패드와 진동 테스트.</string>
+    <string name="title_seekbar_mouse_speed">마우스 속도</string>
+    <string name="summary_seekbar_mouse_speed">마우스와 터치패드의 포인터 속도입니다.</string>
     <string name="title_checkbox_force_qwerty">키보드 QWERTY 배열</string>
     <string name="summary_checkbox_force_qwerty">연결된 키보드의 키를 US 배열 기준으로 보냅니다.</string>
+    <string name="title_checkbox_usb_keyboard_driver">USB 키보드용 자체 드라이버</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB 키보드와 Logitech Unifying 수신기의 입력을 PC로 바로 보내므로 Win과 Alt+Tab을 TV가 가로채지 않습니다. Bluetooth 키보드에는 적용되지 않습니다.</string>
     <string name="title_checkbox_back_as_meta">뒤로 버튼으로 Win 보내기</string>
     <string name="summary_back_as_meta">리모컨의 뒤로 버튼이 PC에서 Win 키를 누릅니다.</string>
     <string name="title_back_as_guide">뒤로 버튼으로 Guide 보내기</string>

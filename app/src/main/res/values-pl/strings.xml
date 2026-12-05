@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Włącz, jeśli Joy-Cony Nintendo nie są rozpoznawane.</string>
     <string name="title_debug_info">Informacje diagnostyczne</string>
     <string name="summary_debug_info">Podłączone pady i test wibracji.</string>
+    <string name="title_seekbar_mouse_speed">Szybkość myszy</string>
+    <string name="summary_seekbar_mouse_speed">Szybkość wskaźnika dla myszy i touchpadów.</string>
     <string name="title_checkbox_force_qwerty">Układ QWERTY dla klawiatury</string>
     <string name="summary_checkbox_force_qwerty">Klawisze podłączonej klawiatury są wysyłane jak z układu US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Własny sterownik dla klawiatur USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Klawiatury USB i odbiorniki Logitech Unifying trafiają prosto do komputera, więc telewizor nie przechwytuje Win ani Alt+Tab. Nie dotyczy klawiatur Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Wstecz wysyła Win</string>
     <string name="summary_back_as_meta">Przycisk Wstecz na pilocie naciska Win na PC.</string>
     <string name="title_back_as_guide">Wstecz wysyła Guide</string>

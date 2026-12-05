@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Attiva se i Joy-Con Nintendo non vengono riconosciuti.</string>
     <string name="title_debug_info">Informazioni di debug</string>
     <string name="summary_debug_info">Controller collegati e test della vibrazione.</string>
+    <string name="title_seekbar_mouse_speed">Velocità del mouse</string>
+    <string name="summary_seekbar_mouse_speed">Velocità del puntatore per mouse e touchpad.</string>
     <string name="title_checkbox_force_qwerty">Layout QWERTY per la tastiera</string>
     <string name="summary_checkbox_force_qwerty">I tasti di una tastiera collegata vengono inviati come con layout US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Driver proprio per le tastiere USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Le tastiere USB e i ricevitori Logitech Unifying vanno direttamente al PC, così Win e Alt+Tab non vengono intercettati dal TV. Non riguarda le tastiere Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Indietro invia Win</string>
     <string name="summary_back_as_meta">Il tasto Indietro del telecomando preme Win sul PC.</string>
     <string name="title_back_as_guide">Indietro invia Guide</string>

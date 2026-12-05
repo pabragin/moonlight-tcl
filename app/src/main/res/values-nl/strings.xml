@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Inschakelen als Nintendo Joy-Cons niet worden herkend.</string>
     <string name="title_debug_info">Debuginformatie</string>
     <string name="summary_debug_info">Aangesloten gamepads en een triltest.</string>
+    <string name="title_seekbar_mouse_speed">Muissnelheid</string>
+    <string name="summary_seekbar_mouse_speed">Aanwijzersnelheid voor muizen en touchpads.</string>
     <string name="title_checkbox_force_qwerty">QWERTY-indeling voor een toetsenbord</string>
     <string name="summary_checkbox_force_qwerty">Toetsen van een aangesloten toetsenbord worden verstuurd als op een US-indeling.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Eigen driver voor USB-toetsenborden</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-toetsenborden en Logitech Unifying-ontvangers gaan rechtstreeks naar de pc, zodat Win en Alt+Tab niet door de tv worden onderschept. Geldt niet voor Bluetooth-toetsenborden.</string>
     <string name="title_checkbox_back_as_meta">Terug stuurt Win</string>
     <string name="summary_back_as_meta">De terugknop van een afstandsbediening drukt Win in op de pc.</string>
     <string name="title_back_as_guide">Terug stuurt Guide</string>

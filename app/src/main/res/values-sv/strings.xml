@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Slå på om Nintendo Joy-Cons inte känns igen.</string>
     <string name="title_debug_info">Felsökningsinfo</string>
     <string name="summary_debug_info">Anslutna handkontroller och ett vibrationstest.</string>
+    <string name="title_seekbar_mouse_speed">Mushastighet</string>
+    <string name="summary_seekbar_mouse_speed">Pekarens hastighet för möss och styrplattor.</string>
     <string name="title_checkbox_force_qwerty">QWERTY-layout för tangentbord</string>
     <string name="summary_checkbox_force_qwerty">Tangenter på ett inkopplat tangentbord skickas som på en US-layout.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Egen drivrutin för USB-tangentbord</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-tangentbord och Logitech Unifying-mottagare går direkt till datorn, så att Win och Alt+Tab inte fångas av tv:n. Gäller inte Bluetooth-tangentbord.</string>
     <string name="title_checkbox_back_as_meta">Bakåt skickar Win</string>
     <string name="summary_back_as_meta">Bakåtknappen på en fjärrkontroll trycker Win på datorn.</string>
     <string name="title_back_as_guide">Bakåt skickar Guide</string>

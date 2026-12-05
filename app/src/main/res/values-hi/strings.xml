@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nintendo Joy-Con न पहचाने जाएँ, तो चालू करें।</string>
     <string name="title_debug_info">डीबग जानकारी</string>
     <string name="summary_debug_info">जुड़े गेमपैड और वाइब्रेशन टेस्ट।</string>
+    <string name="title_seekbar_mouse_speed">माउस की गति</string>
+    <string name="summary_seekbar_mouse_speed">माउस और टचपैड के लिए पॉइंटर की गति।</string>
     <string name="title_checkbox_force_qwerty">कीबोर्ड के लिए QWERTY लेआउट</string>
     <string name="summary_checkbox_force_qwerty">जुड़े कीबोर्ड की कुंजियाँ US लेआउट की तरह भेजी जाती हैं।</string>
+    <string name="title_checkbox_usb_keyboard_driver">USB कीबोर्ड के लिए अपना ड्राइवर</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB कीबोर्ड और Logitech Unifying रिसीवर सीधे PC तक जाते हैं, इसलिए Win और Alt+Tab को टीवी नहीं रोकता। Bluetooth कीबोर्ड पर लागू नहीं होता।</string>
     <string name="title_checkbox_back_as_meta">Back से Win</string>
     <string name="summary_back_as_meta">रिमोट की Back कुंजी PC पर Win दबाती है।</string>
     <string name="title_back_as_guide">Back से Guide</string>

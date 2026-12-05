@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">เปิดหากไม่รู้จัก Joy-Con ของ Nintendo</string>
     <string name="title_debug_info">ข้อมูลดีบัก</string>
     <string name="summary_debug_info">เกมแพดที่เชื่อมต่อและทดสอบการสั่น</string>
+    <string name="title_seekbar_mouse_speed">ความเร็วเมาส์</string>
+    <string name="summary_seekbar_mouse_speed">ความเร็วของตัวชี้สำหรับเมาส์และทัชแพด</string>
     <string name="title_checkbox_force_qwerty">ผังแป้น QWERTY สำหรับแป้นพิมพ์</string>
     <string name="summary_checkbox_force_qwerty">ปุ่มของแป้นพิมพ์ที่เสียบอยู่จะถูกส่งเหมือนผังแป้นแบบ US</string>
+    <string name="title_checkbox_usb_keyboard_driver">ไดรเวอร์ของแอปสำหรับแป้นพิมพ์ USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">แป้นพิมพ์ USB และตัวรับ Logitech Unifying จะส่งตรงไปยัง PC ทีวีจึงไม่ดักปุ่ม Win และ Alt+Tab ไม่มีผลกับแป้นพิมพ์ Bluetooth</string>
     <string name="title_checkbox_back_as_meta">Back ส่ง Win</string>
     <string name="summary_back_as_meta">ปุ่ม Back ของรีโมตกด Win บน PC</string>
     <string name="title_back_as_guide">Back ส่ง Guide</string>

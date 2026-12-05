@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Ενεργοποιήστε το αν τα Joy-Con της Nintendo δεν αναγνωρίζονται.</string>
     <string name="title_debug_info">Πληροφορίες αποσφαλμάτωσης</string>
     <string name="summary_debug_info">Συνδεδεμένα χειριστήρια και δοκιμή δόνησης.</string>
+    <string name="title_seekbar_mouse_speed">Ταχύτητα ποντικιού</string>
+    <string name="summary_seekbar_mouse_speed">Ταχύτητα δείκτη για ποντίκια και επιφάνειες αφής.</string>
     <string name="title_checkbox_force_qwerty">Διάταξη QWERTY για πληκτρολόγιο</string>
     <string name="summary_checkbox_force_qwerty">Τα πλήκτρα συνδεδεμένου πληκτρολογίου στέλνονται όπως σε διάταξη ΗΠΑ.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Δικό μας πρόγραμμα οδήγησης για πληκτρολόγια USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Τα πληκτρολόγια USB και οι δέκτες Logitech Unifying πηγαίνουν απευθείας στον υπολογιστή, ώστε τα Win και Alt+Tab να μην τα κρατά η τηλεόραση. Δεν αφορά πληκτρολόγια Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Το Back στέλνει Win</string>
     <string name="summary_back_as_meta">Το πλήκτρο Back του τηλεχειριστηρίου πατά Win στο PC.</string>
     <string name="title_back_as_guide">Το Back στέλνει Guide</string>

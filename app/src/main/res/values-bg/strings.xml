@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Включете, ако Joy-Con на Nintendo не се разпознават.</string>
     <string name="title_debug_info">Диагностика</string>
     <string name="summary_debug_info">Свързани геймпади и тест на вибрацията.</string>
+    <string name="title_seekbar_mouse_speed">Скорост на мишката</string>
+    <string name="summary_seekbar_mouse_speed">Скорост на показалеца за мишки и тъчпади.</string>
     <string name="title_checkbox_force_qwerty">Подредба QWERTY за клавиатура</string>
     <string name="summary_checkbox_force_qwerty">Клавишите на свързана клавиатура се изпращат като от US подредба.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Собствен драйвер за USB клавиатури</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB клавиатурите и приемниците Logitech Unifying отиват направо към компютъра, така че телевизорът не прихваща Win и Alt+Tab. Не важи за Bluetooth клавиатури.</string>
     <string name="title_checkbox_back_as_meta">Back изпраща Win</string>
     <string name="summary_back_as_meta">Бутонът Back на дистанционното натиска Win на компютъра.</string>
     <string name="title_back_as_guide">Back изпраща Guide</string>

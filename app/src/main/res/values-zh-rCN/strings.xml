@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nintendo Joy-Con 无法识别时开启。</string>
     <string name="title_debug_info">调试信息</string>
     <string name="summary_debug_info">已连接的手柄和震动测试。</string>
+    <string name="title_seekbar_mouse_speed">鼠标速度</string>
+    <string name="summary_seekbar_mouse_speed">鼠标和触控板的指针速度。</string>
     <string name="title_checkbox_force_qwerty">键盘使用 QWERTY 布局</string>
     <string name="summary_checkbox_force_qwerty">外接键盘的按键按美式布局发送。</string>
+    <string name="title_checkbox_usb_keyboard_driver">USB 键盘使用自带驱动</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB 键盘和 Logitech Unifying 接收器的输入直接发送到电脑，Win 和 Alt+Tab 不会被电视截走。不适用于蓝牙键盘。</string>
     <string name="title_checkbox_back_as_meta">返回键发送 Win</string>
     <string name="summary_back_as_meta">遥控器的返回键在电脑上按下 Win。</string>
     <string name="title_back_as_guide">返回键发送 Guide</string>

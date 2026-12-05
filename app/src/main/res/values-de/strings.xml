@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Einschalten, wenn Nintendo Joy-Cons nicht erkannt werden.</string>
     <string name="title_debug_info">Debug-Informationen</string>
     <string name="summary_debug_info">Angeschlossene Gamepads und ein Vibrationstest.</string>
+    <string name="title_seekbar_mouse_speed">Mausgeschwindigkeit</string>
+    <string name="summary_seekbar_mouse_speed">Zeigergeschwindigkeit für Mäuse und Touchpads.</string>
     <string name="title_checkbox_force_qwerty">QWERTY-Layout für eine Tastatur</string>
     <string name="summary_checkbox_force_qwerty">Tasten einer angeschlossenen Tastatur werden wie beim US-Layout gesendet.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Eigener Treiber für USB-Tastaturen</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-Tastaturen und Logitech-Unifying-Empfänger gehen direkt an den PC, sodass Win und Alt+Tab nicht vom Fernseher abgefangen werden. Bluetooth-Tastaturen sind nicht betroffen.</string>
     <string name="title_checkbox_back_as_meta">Zurück sendet Win</string>
     <string name="summary_back_as_meta">Die Zurück-Taste einer Fernbedienung drückt Win auf dem PC.</string>
     <string name="title_back_as_guide">Zurück sendet Guide</string>

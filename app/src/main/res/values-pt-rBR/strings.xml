@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Ative se os Joy-Con da Nintendo não forem reconhecidos.</string>
     <string name="title_debug_info">Informações de depuração</string>
     <string name="summary_debug_info">Controles conectados e teste de vibração.</string>
+    <string name="title_seekbar_mouse_speed">Velocidade do mouse</string>
+    <string name="summary_seekbar_mouse_speed">Velocidade do ponteiro para mouses e touchpads.</string>
     <string name="title_checkbox_force_qwerty">Layout QWERTY para o teclado</string>
     <string name="summary_checkbox_force_qwerty">As teclas de um teclado conectado são enviadas como no layout US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Driver próprio para teclados USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Teclados USB e receptores Logitech Unifying vão direto para o PC, então Win e Alt+Tab não são capturados pela TV. Não se aplica a teclados Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Voltar envia Win</string>
     <string name="summary_back_as_meta">A tecla Voltar do controle remoto pressiona Win no PC.</string>
     <string name="title_back_as_guide">Voltar envia Guide</string>

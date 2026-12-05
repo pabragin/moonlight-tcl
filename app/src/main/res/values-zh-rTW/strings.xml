@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nintendo Joy-Con 無法辨識時請開啟。</string>
     <string name="title_debug_info">偵錯資訊</string>
     <string name="summary_debug_info">已連接的手把與震動測試。</string>
+    <string name="title_seekbar_mouse_speed">滑鼠速度</string>
+    <string name="summary_seekbar_mouse_speed">滑鼠和觸控板的指標速度。</string>
     <string name="title_checkbox_force_qwerty">鍵盤使用 QWERTY 配置</string>
     <string name="summary_checkbox_force_qwerty">外接鍵盤的按鍵以美式配置傳送。</string>
+    <string name="title_checkbox_usb_keyboard_driver">USB 鍵盤使用內建驅動程式</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB 鍵盤和 Logitech Unifying 接收器的輸入直接傳到電腦，Win 和 Alt+Tab 不會被電視攔截。不適用於藍牙鍵盤。</string>
     <string name="title_checkbox_back_as_meta">返回鍵傳送 Win</string>
     <string name="summary_back_as_meta">遙控器的返回鍵會在電腦上按下 Win。</string>
     <string name="title_back_as_guide">返回鍵傳送 Guide</string>

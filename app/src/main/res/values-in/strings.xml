@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nyalakan jika Joy-Con Nintendo tidak dikenali.</string>
     <string name="title_debug_info">Info debug</string>
     <string name="summary_debug_info">Gamepad yang terpasang dan uji getaran.</string>
+    <string name="title_seekbar_mouse_speed">Kecepatan mouse</string>
+    <string name="summary_seekbar_mouse_speed">Kecepatan penunjuk untuk mouse dan touchpad.</string>
     <string name="title_checkbox_force_qwerty">Tata letak QWERTY untuk keyboard</string>
     <string name="summary_checkbox_force_qwerty">Tombol keyboard yang dicolokkan dikirim seperti tata letak US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Driver sendiri untuk keyboard USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Keyboard USB dan penerima Logitech Unifying langsung diteruskan ke PC, sehingga Win dan Alt+Tab tidak diambil TV. Tidak berlaku untuk keyboard Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Back mengirim Win</string>
     <string name="summary_back_as_meta">Tombol Back remote menekan Win di PC.</string>
     <string name="title_back_as_guide">Back mengirim Guide</string>

@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Zapněte, pokud nejsou Joy-Cony Nintendo rozpoznány.</string>
     <string name="title_debug_info">Ladicí informace</string>
     <string name="summary_debug_info">Připojené gamepady a test vibrací.</string>
+    <string name="title_seekbar_mouse_speed">Rychlost myši</string>
+    <string name="summary_seekbar_mouse_speed">Rychlost ukazatele pro myši a touchpady.</string>
     <string name="title_checkbox_force_qwerty">Rozložení QWERTY pro klávesnici</string>
     <string name="summary_checkbox_force_qwerty">Klávesy připojené klávesnice se posílají jako z rozložení US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Vlastní ovladač pro USB klávesnice</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB klávesnice a přijímače Logitech Unifying jdou přímo do PC, takže Win a Alt+Tab nezachytí televizor. Bluetooth klávesnic se netýká.</string>
     <string name="title_checkbox_back_as_meta">Zpět posílá Win</string>
     <string name="summary_back_as_meta">Tlačítko Zpět na ovladači stiskne Win na PC.</string>
     <string name="title_back_as_guide">Zpět posílá Guide</string>

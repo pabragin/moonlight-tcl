@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Bật nếu Nintendo Joy-Con không được nhận diện.</string>
     <string name="title_debug_info">Thông tin gỡ lỗi</string>
     <string name="summary_debug_info">Tay cầm đã kết nối và kiểm tra rung.</string>
+    <string name="title_seekbar_mouse_speed">Tốc độ chuột</string>
+    <string name="summary_seekbar_mouse_speed">Tốc độ con trỏ cho chuột và bàn di chuột.</string>
     <string name="title_checkbox_force_qwerty">Bố cục QWERTY cho bàn phím</string>
     <string name="summary_checkbox_force_qwerty">Phím của bàn phím cắm vào được gửi theo bố cục Mỹ.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Trình điều khiển riêng cho bàn phím USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Bàn phím USB và đầu thu Logitech Unifying đi thẳng tới PC, nên Win và Alt+Tab không bị TV chiếm. Không áp dụng cho bàn phím Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Back gửi Win</string>
     <string name="summary_back_as_meta">Nút Back trên điều khiển từ xa nhấn Win trên PC.</string>
     <string name="title_back_as_guide">Back gửi Guide</string>

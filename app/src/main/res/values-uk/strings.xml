@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Увімкніть, якщо Joy-Con від Nintendo не розпізнаються.</string>
     <string name="title_debug_info">Налагодження</string>
     <string name="summary_debug_info">Підключені геймпади та тест вібрації.</string>
+    <string name="title_seekbar_mouse_speed">Швидкість миші</string>
+    <string name="summary_seekbar_mouse_speed">Швидкість вказівника для мишей і тачпадів.</string>
     <string name="title_checkbox_force_qwerty">Розкладка QWERTY для клавіатури</string>
     <string name="summary_checkbox_force_qwerty">Клавіші підключеної клавіатури надсилаються як із розкладки US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Власний драйвер для USB-клавіатур</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-клавіатури та приймачі Logitech Unifying ідуть напряму на ПК, тож Win і Alt+Tab не перехоплює телевізор. На Bluetooth-клавіатури не діє.</string>
     <string name="title_checkbox_back_as_meta">Back як Win</string>
     <string name="summary_back_as_meta">Кнопка Back на пульті натискає Win на ПК.</string>
     <string name="title_back_as_guide">Back як Guide</string>

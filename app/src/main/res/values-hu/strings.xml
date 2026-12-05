@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Kapcsolja be, ha a Nintendo Joy-Con kontrollereket nem ismeri fel.</string>
     <string name="title_debug_info">Hibakeresési adatok</string>
     <string name="summary_debug_info">Csatlakoztatott kontrollerek és rezgésteszt.</string>
+    <string name="title_seekbar_mouse_speed">Egér sebessége</string>
+    <string name="summary_seekbar_mouse_speed">A mutató sebessége egerekhez és érintőpadokhoz.</string>
     <string name="title_checkbox_force_qwerty">QWERTY kiosztás billentyűzethez</string>
     <string name="summary_checkbox_force_qwerty">A csatlakoztatott billentyűzet gombjai US kiosztás szerint mennek át.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Saját illesztőprogram USB-billentyűzetekhez</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Az USB-billentyűzetek és a Logitech Unifying vevők közvetlenül a PC-hez mennek, így a Win és az Alt+Tab nem a tévénél akad meg. Bluetooth-billentyűzetekre nem vonatkozik.</string>
     <string name="title_checkbox_back_as_meta">A Vissza gomb Wint küld</string>
     <string name="summary_back_as_meta">A távirányító Vissza gombja a Win billentyűt nyomja a PC-n.</string>
     <string name="title_back_as_guide">A Vissza gomb Guide-ot küld</string>

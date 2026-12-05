@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Slå til, hvis Nintendo Joy-Cons ikke genkendes.</string>
     <string name="title_debug_info">Fejlsøgningsinfo</string>
     <string name="summary_debug_info">Tilsluttede gamepads og en vibrationstest.</string>
+    <string name="title_seekbar_mouse_speed">Musehastighed</string>
+    <string name="summary_seekbar_mouse_speed">Markørens hastighed for mus og touchpads.</string>
     <string name="title_checkbox_force_qwerty">QWERTY-layout til et tastatur</string>
     <string name="summary_checkbox_force_qwerty">Taster på et tilsluttet tastatur sendes som på et US-layout.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Egen driver til USB-tastaturer</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB-tastaturer og Logitech Unifying-modtagere går direkte til pc\'en, så Win og Alt+Tab ikke opfanges af tv\'et. Gælder ikke Bluetooth-tastaturer.</string>
     <string name="title_checkbox_back_as_meta">Tilbage sender Win</string>
     <string name="summary_back_as_meta">Tilbage-knappen på en fjernbetjening trykker Win på pc\'en.</string>
     <string name="title_back_as_guide">Tilbage sender Guide</string>

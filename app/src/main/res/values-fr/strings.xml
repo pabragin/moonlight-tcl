@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Activez si les Joy-Con Nintendo ne sont pas reconnus.</string>
     <string name="title_debug_info">Informations de débogage</string>
     <string name="summary_debug_info">Manettes connectées et test de vibration.</string>
+    <string name="title_seekbar_mouse_speed">Vitesse de la souris</string>
+    <string name="summary_seekbar_mouse_speed">Vitesse du pointeur pour les souris et les pavés tactiles.</string>
     <string name="title_checkbox_force_qwerty">Disposition QWERTY pour un clavier</string>
     <string name="summary_checkbox_force_qwerty">Les touches d\'un clavier branché sont envoyées comme en disposition US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Pilote maison pour les claviers USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Les claviers USB et les récepteurs Logitech Unifying vont directement au PC, donc Win et Alt+Tab ne sont pas interceptés par le téléviseur. Les claviers Bluetooth ne sont pas concernés.</string>
     <string name="title_checkbox_back_as_meta">Retour envoie Win</string>
     <string name="summary_back_as_meta">La touche Retour de la télécommande appuie sur Win sur le PC.</string>
     <string name="title_back_as_guide">Retour envoie Guide</string>

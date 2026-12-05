@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">הפעל אם בקרי Joy-Con של Nintendo לא מזוהים.</string>
     <string name="title_debug_info">מידע לניפוי באגים</string>
     <string name="summary_debug_info">בקרים מחוברים ובדיקת רטט.</string>
+    <string name="title_seekbar_mouse_speed">מהירות העכבר</string>
+    <string name="summary_seekbar_mouse_speed">מהירות המצביע לעכברים ולמשטחי מגע.</string>
     <string name="title_checkbox_force_qwerty">פריסת QWERTY למקלדת</string>
     <string name="summary_checkbox_force_qwerty">מקשי מקלדת מחוברת נשלחים כמו בפריסה אמריקאית.</string>
+    <string name="title_checkbox_usb_keyboard_driver">מנהל התקן משלנו למקלדות USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">מקלדות USB ומקלטי Logitech Unifying עוברים ישירות למחשב, כך ש-Win ו-Alt+Tab לא נתפסים על ידי הטלוויזיה. לא חל על מקלדות Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">מקש Back שולח Win</string>
     <string name="summary_back_as_meta">מקש Back בשלט לוחץ Win במחשב.</string>
     <string name="title_back_as_guide">מקש Back שולח Guide</string>

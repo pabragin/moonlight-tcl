@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">فعّله إذا لم يتم التعرف على Joy-Con من Nintendo.</string>
     <string name="title_debug_info">معلومات التصحيح</string>
     <string name="summary_debug_info">أيدي التحكم الموصولة واختبار الاهتزاز.</string>
+    <string name="title_seekbar_mouse_speed">سرعة الماوس</string>
+    <string name="summary_seekbar_mouse_speed">سرعة المؤشر للماوس ولوحة اللمس.</string>
     <string name="title_checkbox_force_qwerty">تخطيط QWERTY للوحة المفاتيح</string>
     <string name="summary_checkbox_force_qwerty">تُرسل مفاتيح لوحة المفاتيح الموصولة كما في التخطيط الأمريكي.</string>
+    <string name="title_checkbox_usb_keyboard_driver">تعريف خاص للوحات مفاتيح USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">لوحات مفاتيح USB ومستقبِلات Logitech Unifying تُرسل مباشرة إلى الكمبيوتر، فلا يلتقط التلفاز Win و Alt+Tab. لا يشمل لوحات مفاتيح Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">زر الرجوع يرسل Win</string>
     <string name="summary_back_as_meta">زر الرجوع في جهاز التحكم عن بُعد يضغط Win على الكمبيوتر.</string>
     <string name="title_back_as_guide">زر الرجوع يرسل Guide</string>

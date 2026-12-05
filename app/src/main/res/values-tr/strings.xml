@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Nintendo Joy-Con\'lar tanınmıyorsa açın.</string>
     <string name="title_debug_info">Hata ayıklama bilgisi</string>
     <string name="summary_debug_info">Bağlı oyun kumandaları ve titreşim testi.</string>
+    <string name="title_seekbar_mouse_speed">Fare hızı</string>
+    <string name="summary_seekbar_mouse_speed">Fareler ve dokunmatik yüzeyler için işaretçi hızı.</string>
     <string name="title_checkbox_force_qwerty">Klavye için QWERTY düzeni</string>
     <string name="summary_checkbox_force_qwerty">Takılı klavyenin tuşları ABD düzenindeymiş gibi gönderilir.</string>
+    <string name="title_checkbox_usb_keyboard_driver">USB klavyeler için kendi sürücümüz</string>
+    <string name="summary_checkbox_usb_keyboard_driver">USB klavyeler ve Logitech Unifying alıcıları doğrudan PC\'ye gider, böylece Win ve Alt+Tab TV tarafından alınmaz. Bluetooth klavyeleri kapsamaz.</string>
     <string name="title_checkbox_back_as_meta">Geri tuşu Win gönderir</string>
     <string name="summary_back_as_meta">Uzaktan kumandanın Geri tuşu PC\'de Win\'e basar.</string>
     <string name="title_back_as_guide">Geri tuşu Guide gönderir</string>

@@ -288,8 +288,12 @@
     <string name="summary_joyconfix">Ative se os Joy-Con da Nintendo não forem reconhecidos.</string>
     <string name="title_debug_info">Informação de depuração</string>
     <string name="summary_debug_info">Comandos ligados e teste de vibração.</string>
+    <string name="title_seekbar_mouse_speed">Velocidade do rato</string>
+    <string name="summary_seekbar_mouse_speed">Velocidade do ponteiro para ratos e painéis táteis.</string>
     <string name="title_checkbox_force_qwerty">Disposição QWERTY para o teclado</string>
     <string name="summary_checkbox_force_qwerty">As teclas de um teclado ligado são enviadas como numa disposição US.</string>
+    <string name="title_checkbox_usb_keyboard_driver">Controlador próprio para teclados USB</string>
+    <string name="summary_checkbox_usb_keyboard_driver">Os teclados USB e os recetores Logitech Unifying vão diretamente para o PC, pelo que Win e Alt+Tab não são apanhados pelo televisor. Não se aplica a teclados Bluetooth.</string>
     <string name="title_checkbox_back_as_meta">Back envia Win</string>
     <string name="summary_back_as_meta">A tecla Back do telecomando prime Win no PC.</string>
     <string name="title_back_as_guide">Back envia Guide</string>
