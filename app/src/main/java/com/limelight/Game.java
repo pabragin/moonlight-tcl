@@ -15,6 +15,8 @@ import com.limelight.binding.input.MouseScrollHandler;
 import com.limelight.binding.input.capture.InputCaptureManager;
 import com.limelight.binding.input.capture.InputCaptureProvider;
 import com.limelight.binding.input.driver.UsbDriverService;
+import com.limelight.binding.input.driver.UsbHidKeyboardParser;
+import com.limelight.binding.input.driver.UsbKeyboardManager;
 import com.limelight.binding.input.touch.TouchContext;
 import com.limelight.binding.input.touch.TrackpadContext;
 import com.limelight.binding.video.CrashListener;
@@ -143,6 +145,7 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     private Handler timerHandler;
 
     private ControllerHandler controllerHandler;
+    private UsbKeyboardManager usbKeyboardManager;
     private KeyboardTranslator keyboardTranslator;
     private MouseScrollHandler mouseScrollHandler;
 
@@ -1063,6 +1066,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (controllerHandler != null) {
             controllerHandler.destroy();
         }
+        if (usbKeyboardManager != null) {
+            usbKeyboardManager.stop();
+            usbKeyboardManager = null;
+        }
         if (keyboardTranslator != null) {
             InputManager inputManager = (InputManager) getSystemService(Context.INPUT_SERVICE);
             inputManager.unregisterInputDeviceListener(keyboardTranslator);
@@ -1102,6 +1109,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             beginStreamTeardownForWorkaround();
 
             // Stop any further input device notifications before we lose focus (and pointer capture)
+            if (usbKeyboardManager != null) {
+                usbKeyboardManager.stop();
+            }
             if (controllerHandler != null) {
                 controllerHandler.stop();
             }
@@ -1116,6 +1126,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
     @Override
     protected void onStop() {
         super.onStop();
+
+        if (usbKeyboardManager != null) {
+            usbKeyboardManager.stop();
+        }
 
         SpinnerDialog.closeDialogs(this);
         Dialog.closeDialogs(this);
@@ -1230,10 +1244,17 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             if (cursorVisible) {
                 inputCaptureProvider.showCursor();
             }
+
+            if (connected && prefConfig.usbKeyboardDriver) {
+                startUsbKeyboardManager();
+            }
         }
         else {
             inputCaptureProvider.disableCapture();
             releaseHeldInputs();
+            if (usbKeyboardManager != null) {
+                usbKeyboardManager.stop();
+            }
         }
 
         // Grab/ungrab system keyboard shortcuts
@@ -1315,6 +1336,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
 
     private void releaseHeldInputs() {
         keyboardInputState.releaseAll((connected && conn != null) ? conn::sendKeyboardInput : null);
+        if (usbKeyboardManager != null) {
+            usbKeyboardManager.releaseHeldState();
+        }
         specialKeyCode = KeyEvent.KEYCODE_UNKNOWN;
         waitingForAllModifiersUp = false;
         View decorView = getWindow() != null ? getWindow().getDecorView() : null;
@@ -1818,6 +1842,31 @@ public class Game extends Activity implements SurfaceHolder.Callback,
         if (requestCode == OnScreenKeyboardView.REQUEST_RECORD_AUDIO && onScreenKeyboard != null) {
             onScreenKeyboard.onMicPermissionResult(grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED);
         }
+    }
+
+    private void startUsbKeyboardManager() {
+        if (isFinishing() || isDestroyed()) {
+            return;
+        }
+        if (usbKeyboardManager == null) {
+            usbKeyboardManager = new UsbKeyboardManager(this, (wireKey, down, modifiers, hidUsage) -> {
+                if (!connected || conn == null || !hasWindowFocus()
+                        || (onScreenKeyboard != null && onScreenKeyboard.isShowing())
+                        || (gameMenuCallbacks != null && gameMenuCallbacks.isMenuOpen())) {
+                    return;
+                }
+                int androidKeyCode = UsbHidKeyboardParser.hidUsageToAndroidKeyCode(hidUsage);
+                if (androidKeyCode != KeyEvent.KEYCODE_UNKNOWN && handleSpecialKeys(androidKeyCode, down)) {
+                    return;
+                }
+                if (!grabbedInput) {
+                    return;
+                }
+                sendTrackedKeyboardInput(wireKey, down ? KeyboardPacket.KEY_DOWN : KeyboardPacket.KEY_UP,
+                        modifiers, (byte) 0);
+            });
+        }
+        usbKeyboardManager.start();
     }
 
     /** Game menu: shows or hides the on-screen keyboard. */
@@ -2625,6 +2674,9 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             connecting = connected = false;
 
             controllerHandler.stop();
+            if (usbKeyboardManager != null) {
+                usbKeyboardManager.stop();
+            }
             if (onScreenKeyboard != null) {
                 onScreenKeyboard.hide(false);
             }
@@ -2882,6 +2934,10 @@ public class Game extends Activity implements SurfaceHolder.Callback,
             // Start the USB driver
             bindService(new Intent(this, UsbDriverService.class),
                     usbDriverServiceConnection, Service.BIND_AUTO_CREATE);
+        }
+
+        if (prefConfig.usbKeyboardDriver) {
+            runOnUiThread(() -> startUsbKeyboardManager());
         }
 
         // Report this shortcut being used (off the main thread to prevent ANRs)

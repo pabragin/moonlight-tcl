@@ -480,5 +480,7 @@ public class MoonBridge {
 
     public static native boolean guessControllerHasShareButton(int vendorId, int productId);
 
+    public static native int reattachUsbKernelDriver(int fd, int interfaceId);
+
     public static native void init();
 }

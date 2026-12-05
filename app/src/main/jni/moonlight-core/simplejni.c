@@ -4,7 +4,10 @@
 #include <android/log.h>
 
 #include <arpa/inet.h>
+#include <errno.h>
+#include <linux/usbdevice_fs.h>
 #include <string.h>
+#include <sys/ioctl.h>
 
 #include "minisdl.h"
 #include "controller_type.h"
@@ -279,4 +282,17 @@ Java_com_limelight_nvstream_jni_MoonBridge_guessControllerHasShareButton(JNIEnv 
 JNIEXPORT jlong JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_getMicroseconds(JNIEnv *env, jclass clazz) {
     return (jlong)LiGetMicroseconds();
+}
+
+JNIEXPORT jint JNICALL
+Java_com_limelight_nvstream_jni_MoonBridge_reattachUsbKernelDriver(JNIEnv *env, jclass clazz, jint fd, jint interfaceId) {
+    if (fd < 0 || interfaceId < 0) {
+        return -EINVAL;
+    }
+    struct usbdevfs_ioctl ctl;
+    memset(&ctl, 0, sizeof(ctl));
+    ctl.ifno = interfaceId;
+    ctl.ioctl_code = USBDEVFS_CONNECT;
+    ctl.data = NULL;
+    return ioctl(fd, USBDEVFS_IOCTL, &ctl) < 0 ? -errno : 0;
 }
