@@ -375,6 +375,16 @@ public class MoonBridge {
         }
     }
 
+    /** DualSense adaptive trigger effects; eventFlags says which triggers the call is about. */
+    public static final byte DS_EFFECT_RIGHT_TRIGGER = 0x04;
+    public static final byte DS_EFFECT_LEFT_TRIGGER = 0x08;
+
+    public static void bridgeClSetAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft, byte typeRight, byte[] left, byte[] right) {
+        if (connectionListener != null) {
+            connectionListener.setAdaptiveTriggers(controllerNumber, eventFlags, typeLeft, typeRight, left, right);
+        }
+    }
+
     public static void setupBridge(VideoDecoderRenderer videoRenderer, AudioRenderer audioRenderer, NvConnectionListener connectionListener) {
         MoonBridge.videoRenderer = videoRenderer;
         MoonBridge.audioRenderer = audioRenderer;
@@ -480,6 +490,7 @@ public class MoonBridge {
 
     public static native boolean guessControllerHasShareButton(int vendorId, int productId);
 
+    // USBDEVFS_CONNECT: 1 = a system driver was bound, 0 = none matches, -errno otherwise (-EBUSY: one is attached)
     public static native int reattachUsbKernelDriver(int fd, int interfaceId);
 
     public static native void init();

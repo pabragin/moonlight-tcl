@@ -217,7 +217,7 @@ public class ProfilesManager {
                         entry.optString(KEY_NAME, null),
                         entry.optLong(KEY_CREATED_UTC, 0),
                         entry.optLong(KEY_MODIFIED_UTC, 0),
-                        optionsJson != null ? toOptions(optionsJson) : null));
+                        optionsJson != null ? migrated(toOptions(optionsJson)) : null));
             }
         }
         String active = root.optString(KEY_ACTIVE_PROFILE_ID, null);
@@ -250,6 +250,13 @@ public class ProfilesManager {
      * Option values are whatever SharedPreferences.getAll() holds: Boolean, String, numbers and
      * string sets. Arrays come back as string sets so the overlay's getStringSet() works.
      */
+    // Profiles saved by older versions carry settings that were renamed or merged since
+    private static Map<String, Object> migrated(Map<String, Object> options) {
+        com.limelight.preferences.PreferenceConfiguration.migrateUsbDriverOptions(options);
+        options.remove("checkbox_pad_raw_reports");
+        return options;
+    }
+
     private static Map<String, Object> toOptions(JSONObject json) throws JSONException {
         Map<String, Object> options = new LinkedHashMap<>();
         Iterator<String> keys = json.keys();

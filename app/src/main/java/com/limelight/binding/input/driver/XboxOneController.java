@@ -48,8 +48,10 @@ public class XboxOneController extends AbstractXboxController {
             new InitPacket(0x0000, 0x0000, FW2015_INIT),
             new InitPacket(0x045e, 0x02ea, ONE_S_INIT),//Xbox Wireless Controller, HWID Model 1708
             new InitPacket(0x045e, 0x0b00, ONE_S_INIT),
-            new InitPacket(0x0e6f, 0x0000, PDP_INIT1),
-            new InitPacket(0x0e6f, 0x0000, PDP_INIT2),
+            // "LED on" and "authentication done" go to every pad, as in the Linux xpad driver:
+            // licensed third-party pads (8BitDo's 2.4G dongle) send no input until they get the second one
+            new InitPacket(0x0000, 0x0000, PDP_INIT1),
+            new InitPacket(0x0000, 0x0000, PDP_INIT2),
             new InitPacket(0x24c6, 0x541a, RUMBLE_INIT1),
             new InitPacket(0x24c6, 0x542a, RUMBLE_INIT1),
             new InitPacket(0x24c6, 0x543a, RUMBLE_INIT1),
@@ -64,6 +66,10 @@ public class XboxOneController extends AbstractXboxController {
 
     };
 
+    // The protocol has four steps (low, normal, high, full), not a percentage
+    private static final byte[] BATTERY_STEP_PERCENT = {10, 40, 70, 100};
+
+    private int lastStatus = -1;
     private byte seqNum = 0;
     private short lowFreqMotor = 0;
     private short highFreqMotor = 0;
@@ -108,6 +114,23 @@ public class XboxOneController extends AbstractXboxController {
         rightStickY = ~buffer.getShort() / 32767.0f;
     }
 
+    // Bits 0-1: charge in four steps, bits 2-3: battery type (0 = none, the pad is wired), bits 4-5: charging,
+    // bit 7: the pad is connected
+    private void processStatus(int status) {
+        if (status == lastStatus) {
+            return;
+        }
+        lastStatus = status;
+        // Bit 7 clear: the pad behind a wireless dongle is switched off, the rest of the byte is stale
+        if ((status & 0x80) == 0 || ((status >> 2) & 0x03) == 0) {
+            return;
+        }
+        boolean charging = ((status >> 4) & 0x03) == 1;
+        LimeLog.info("USB pad status 0x" + Integer.toHexString(status) + ": charge step " + (status & 0x03) + (charging ? ", charging" : ""));
+        reportBattery(charging ? MoonBridge.LI_BATTERY_STATE_CHARGING : MoonBridge.LI_BATTERY_STATE_DISCHARGING,
+                BATTERY_STEP_PERCENT[status & 0x03]);
+    }
+
     private void ackModeReport(byte seqNum) {
         byte[] payload = {0x01, 0x20, seqNum, 0x09, 0x00, 0x07, 0x20, 0x02,
                 0x00, 0x00, 0x00, 0x00, 0x00};
@@ -127,6 +150,14 @@ public class XboxOneController extends AbstractXboxController {
                 buffer.position(buffer.position()+3);
                 processButtons(buffer);
                 return true;
+
+            case 0x03:
+                // Status: sent when the pad connects and when its charge changes
+                if (buffer.remaining() >= 4) {
+                    buffer.position(buffer.position() + 3);
+                    processStatus(buffer.get() & 0xFF);
+                }
+                return false;
 
             case 0x07:
                 if (buffer.remaining() < 4) {

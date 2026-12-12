@@ -147,6 +147,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     private final SparseArray<InputDeviceContext> inputDeviceContexts = new SparseArray<>();
     private final SparseArray<UsbDeviceContext> usbDeviceContexts = new SparseArray<>();
+    private static final int USB_NOTICE_KEY_BASE = 0x40000000;
 
     private final NvConnection conn;
     private final Activity activityContext;
@@ -165,6 +166,36 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         @Override
         public void onReceive(Context context, Intent intent) {
             refreshAllBatteries();
+        }
+    };
+    // Raw input reports of Bluetooth pads out of the stack's packet log (BluetoothSnoopReader): the charge and
+    // the motion sensors of pads whose reports the kernel's HID driver only half decodes. Idle while the TV keeps no log
+    private final BluetoothSnoopReader snoopReader;
+    // The pads read that way. Written on the main thread, read on the reader thread
+    private final java.util.concurrent.CopyOnWriteArrayList<InputDeviceContext> rawReportPads = new java.util.concurrent.CopyOnWriteArrayList<>();
+    // Reader thread only: the pad behind each Bluetooth link, when the last attempt to tell was made, scratch values
+    private final SparseArray<InputDeviceContext> rawReportLinks = new SparseArray<>();
+    private long rawReportBindTriedAtMs;
+    private final float[] rawMotion = new float[3];
+    private final BluetoothSnoopReader.Listener snoopListener = new BluetoothSnoopReader.Listener() {
+        @Override
+        public void onHidInputReport(int aclHandle, byte[] buffer, int offset, int length) {
+            if (stopped || !EightBitDoReport.matches(buffer, offset, length)) {
+                return;
+            }
+            InputDeviceContext pad = rawReportLinks.get(aclHandle);
+            if (pad == null || !pad.rawReports) {
+                pad = bindRawReportLink(aclHandle);
+                if (pad == null) {
+                    return;
+                }
+            }
+            onRawPadReport(pad, buffer, offset);
+        }
+
+        @Override
+        public void onLinkDown(int aclHandle) {
+            rawReportLinks.remove(aclHandle);
         }
     };
     // Answers from a pad's GATT battery client (Bluetooth binder threads)
@@ -210,6 +241,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (btHidRumble != null) {
             btHidRumble.setReportListener(this::onBtHidReport);
         }
+        // Raw reports of pads whose kernel driver hides battery and sensors (8BitDo Ultimate 3); idle while the TV keeps no packet log
+        this.snoopReader = new BluetoothSnoopReader(snoopListener);
+        snoopReader.start();
         if (prefConfig.enableRumble) {
             LimeLog.info("Bluetooth HID rumble: " + (btHidRumble != null ? "binding HID host proxy" :
                     BluetoothHidRumble.hasPermission(activityContext) ? "unavailable (Bluetooth off)" : "no BLUETOOTH_CONNECT permission"));
@@ -372,6 +406,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         } catch (IllegalArgumentException ignored) {
         }
 
+        if (snoopReader != null) {
+            snoopReader.close();
+        }
         if (btHidRumble != null) {
             // Queued after any final zero report from stop()
             backgroundThreadHandler.post(btHidRumble::close);
@@ -607,6 +644,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
         context.id = device.getControllerId();
         context.device = device;
+        context.name = device.getName() != null ? device.getName() : "USB gamepad";
         context.external = true;
 
         context.vendorId = device.getVendorId();
@@ -751,7 +789,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             BluetoothHidRumble.ReportFormat format = prefConfig.enableRumble ?
                     BluetoothHidRumble.reportFormatFor(context.vendorId, context.productId) : null;
             // The Bluetooth device also gives the gamepad card its name from the TV's Bluetooth settings
-            BluetoothDevice btDevice = format != null || prefConfig.enableBatteryReport || notices != null
+            BluetoothDevice btDevice = format != null || prefConfig.enableBatteryReport || notices != null || snoopReader != null
                     ? btHidRumble.resolve(dev) : null;
             if (btDevice != null) {
                 context.btDevice = btDevice;
@@ -783,6 +821,14 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (dev.getSensorManager().getDefaultSensor(Sensor.TYPE_ACCELEROMETER) != null || dev.getSensorManager().getDefaultSensor(Sensor.TYPE_GYROSCOPE) != null) {
                 context.sensorManager = dev.getSensorManager();
             }
+        }
+
+        // The pad's own reports from the Bluetooth packet log carry what the kernel's HID driver leaves out.
+        // Its 2.4G dongle has the same USB IDs, so the pad must be a Bluetooth one.
+        if (snoopReader != null && context.external && context.btDevice != null
+                && EightBitDoReport.isSupportedPad(context.vendorId, context.productId)) {
+            context.rawReports = true;
+            rawReportPads.add(context);
         }
 
         // Check if this device has a usable RGB LED and cache that result
@@ -1104,7 +1150,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (!batteryPresent) {
             // No battery from the kernel (this TV exposes none for HID devices): a Bluetooth pad is asked directly,
             // the answer arrives in onBtBatteryLevel() (GATT) or onBtHidReport() (HID report)
-            if (context.btBattery != null) {
+            if (context.rawBatteryStatus >= 0) {
+                reportRawBattery(context);
+            }
+            else if (context.btBattery != null) {
                 context.btBattery.refresh();
             }
             else if (btHidRumble != null && btHidRumble.isReady() && context.btDevice != null
@@ -1172,19 +1221,106 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             return;
         }
         backgroundThreadHandler.post(() -> {
-            BluetoothHidRumble.BatteryInfo battery = BluetoothHidRumble.parseXboxBattery(report);
-            if (battery == null) {
-                return;
-            }
             for (int i = 0; i < inputDeviceContexts.size(); i++) {
                 InputDeviceContext ctx = inputDeviceContexts.valueAt(i);
                 if (ctx.btDevice == null || !device.getAddress().equals(ctx.btDevice.getAddress())) {
                     continue;
                 }
-                reportBtBattery(ctx, "HID report " + battery, battery.state, battery.percentage);
+                BluetoothHidRumble.BatteryInfo battery = BluetoothHidRumble.reportFormatFor(ctx.vendorId, ctx.productId) == BluetoothHidRumble.XBOX_03
+                        ? BluetoothHidRumble.parseXboxBattery(report) : null;
+                if (battery != null) {
+                    reportBtBattery(ctx, "HID report " + battery, battery.state, battery.percentage, true);
+                }
                 break;
             }
         });
+    }
+
+    // Reader thread. Which pad sends over this link: by address when the link came up while the reader listened,
+    // otherwise the one pad of that kind that has no link yet.
+    private InputDeviceContext bindRawReportLink(int aclHandle) {
+        long now = SystemClock.uptimeMillis();
+        if (now - rawReportBindTriedAtMs < 500) {
+            return null;
+        }
+        rawReportBindTriedAtMs = now;
+        rawReportLinks.remove(aclHandle);
+
+        String address = snoopReader.addressOf(aclHandle);
+        InputDeviceContext match = null;
+        int candidates = 0;
+        for (InputDeviceContext pad : rawReportPads) {
+            BluetoothDevice device = pad.btDevice;
+            if (address != null && device != null) {
+                if (address.equalsIgnoreCase(device.getAddress())) {
+                    match = pad;
+                    candidates = 1;
+                    break;
+                }
+            }
+            else if (rawReportLinks.indexOfValue(pad) < 0) {
+                match = pad;
+                candidates++;
+            }
+        }
+        if (candidates != 1) {
+            return null;
+        }
+        rawReportLinks.put(aclHandle, match);
+        LimeLog.info("Raw reports of " + match.name + " on Bluetooth link " + Integer.toHexString(aclHandle)
+                + (address != null ? " (" + address + ")" : ""));
+        return match;
+    }
+
+    // Reader thread, some 200 times a second per pad
+    private void onRawPadReport(InputDeviceContext pad, byte[] buffer, int offset) {
+        int status = EightBitDoReport.batteryStatus(buffer, offset);
+        if (status != pad.rawBatteryStatus) {
+            pad.rawBatteryStatus = status;
+            backgroundThreadHandler.post(() -> reportRawBattery(pad));
+        }
+        if (!pad.assignedControllerNumber) {
+            return;
+        }
+        long now = System.nanoTime();
+        short accelRate = pad.accelReportRateHz;
+        if (accelRate > 0 && now >= pad.rawAccelDueNs) {
+            pad.rawAccelDueNs = nextMotionDue(pad.rawAccelDueNs, now, accelRate);
+            EightBitDoReport.accel(buffer, offset, rawMotion);
+            conn.sendControllerMotionEvent((byte) pad.controllerNumber, MoonBridge.LI_MOTION_TYPE_ACCEL,
+                    rawMotion[0], rawMotion[1], rawMotion[2]);
+        }
+        short gyroRate = pad.gyroReportRateHz;
+        if (gyroRate > 0 && now >= pad.rawGyroDueNs) {
+            pad.rawGyroDueNs = nextMotionDue(pad.rawGyroDueNs, now, gyroRate);
+            EightBitDoReport.gyro(buffer, offset, rawMotion);
+            conn.sendControllerMotionEvent((byte) pad.controllerNumber, MoonBridge.LI_MOTION_TYPE_GYRO,
+                    rawMotion[0], rawMotion[1], rawMotion[2]);
+        }
+    }
+
+    // Due times step by the host's period, not from the last send: the pad reports every ~7.5 ms, and a minimum
+    // gap of one period after each send let only every second report through (66 Hz for an asked 100 Hz).
+    // After a pause the next report goes out at once, one per report, never a burst.
+    private static long nextMotionDue(long due, long now, short rateHz) {
+        return Math.max(due + 1_000_000_000L / rateHz, now);
+    }
+
+    // Background thread. The charge the pad last sent in its own report
+    private void reportRawBattery(InputDeviceContext pad) {
+        int status = pad.rawBatteryStatus;
+        int percent = status < 0 ? -1 : EightBitDoReport.batteryPercent(status);
+        if (percent < 0 || stopped) {
+            return;
+        }
+        if (!EightBitDoReport.batteryTrusted(android.preference.PreferenceManager.getDefaultSharedPreferences(activityContext), status)) {
+            if (!pad.rawBatteryDistrustLogged) {
+                pad.rawBatteryDistrustLogged = true;
+                LimeLog.info("Battery over Bluetooth for " + pad.name + ": the pad says 100% and has never said anything else, not shown");
+            }
+            return;
+        }
+        reportBtBattery(pad, "input report " + percent + "%", EightBitDoReport.batteryState(status), (byte) percent, true);
     }
 
     // Battery Level from the pad's GATT Battery Service: a bare percentage, the service says nothing about
@@ -1199,7 +1335,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 if (ctx.btDevice == null || !device.getAddress().equals(ctx.btDevice.getAddress())) {
                     continue;
                 }
-                reportBtBattery(ctx, "GATT Battery Level " + percent + "%", MoonBridge.LI_BATTERY_STATE_DISCHARGING, (byte) percent);
+                reportBtBattery(ctx, "GATT Battery Level " + percent + "%", MoonBridge.LI_BATTERY_STATE_DISCHARGING, (byte) percent, false);
                 break;
             }
         });
@@ -1251,13 +1387,22 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
     }
 
     // Background thread only (shares lastReportedBattery* with sendControllerBatteryPacket)
-    private void reportBtBattery(InputDeviceContext ctx, String source, byte state, byte percentage) {
+    // stateKnown: the pad says itself whether it is charging (HID report), nothing to infer from the level
+    private void reportBtBattery(InputDeviceContext ctx, String source, byte state, byte percentage, boolean stateKnown) {
         if (stopped) {
             return;
         }
         float capacity = percentage == MoonBridge.LI_BATTERY_PERCENTAGE_UNKNOWN ? Float.NaN : (percentage & 0xFF) / 100f;
         boolean settled = settledReading(ctx, percentage);
-        if (settled) {
+        if (settled && stateKnown) {
+            boolean charging = state == MoonBridge.LI_BATTERY_STATE_CHARGING || state == MoonBridge.LI_BATTERY_STATE_FULL;
+            if (charging && !ctx.chargingByLevel) {
+                ctx.chargerCardDue = true;
+            }
+            ctx.chargingByLevel = charging;
+            ctx.chargeFloorPercent = ctx.chargeCeilingPercent = -1;
+        }
+        else if (settled) {
             state = inferChargingState(ctx, state, percentage);
         }
         if (!ctx.btBatteryLogged || ctx.logNextBattery || state != ctx.lastBtBatteryState || !areBatteryCapacitiesEqual(capacity, ctx.lastBtBatteryCapacity)) {
@@ -1374,6 +1519,13 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             // A fresh reading follows through onBatteryReading() and refreshes the card
             backgroundThreadHandler.post(() -> sendControllerBatteryPacket(context));
         });
+        // Pads on the USB driver report their charge themselves: the card shows the last report
+        for (int i = 0; i < usbDeviceContexts.size(); i++) {
+            UsbDeviceContext context = usbDeviceContexts.valueAt(i);
+            if (context.usbBatteryKnown) {
+                showGamepadNotice(context, GamepadNoticeOverlay.REASON_STATUS);
+            }
+        }
     }
 
     // Main thread. Every external pad with sticks attached right now, with a context (created when the pad
@@ -1414,14 +1566,20 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         mainThreadHandler.removeCallbacks(context.noticeTimeoutRunnable);
         context.noticePending = false;
         // A context that was removed or migrated in the meantime has nothing to show
-        if (stopped || notices == null || inputDeviceContexts.get(context.id) != context) {
+        if (stopped || notices == null || (context instanceof UsbDeviceContext
+                ? usbDeviceContexts.get(context.id) : inputDeviceContexts.get(context.id)) != context) {
             return;
         }
         if (reason == GamepadNoticeOverlay.REASON_CONNECTED) {
             context.noticeShown = true;
         }
         int player = context.assignedControllerNumber ? context.controllerNumber : predictControllerNumber(context);
-        notices.show(context.id, reason, player, displayNameOf(context), context.batteryPercent, context.batteryCharging);
+        notices.show(noticeKey(context), reason, player, displayNameOf(context), context.batteryPercent, context.batteryCharging);
+    }
+
+    // Pads on Moonlight's USB driver are numbered apart from the system's input devices
+    private static int noticeKey(InputDeviceContext context) {
+        return context instanceof UsbDeviceContext ? USB_NOTICE_KEY_BASE + context.id : context.id;
     }
 
     // The number assignControllerNumberIfNeeded() will hand out on the pad's first input
@@ -1494,7 +1652,7 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 showGamepadNotice(context, GamepadNoticeOverlay.REASON_LOW_BATTERY);
             }
             else {
-                notices.update(context.id, context.batteryPercent, context.batteryCharging);
+                notices.update(noticeKey(context), context.batteryPercent, context.batteryCharging);
             }
         });
     }
@@ -2035,6 +2193,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
             context.leftTrigger = (byte)(lt * 0xFF);
             context.rightTrigger = (byte)(rt * 0xFF);
+            // Adaptive trigger effects depend on where the trigger is
+            updateTriggerEffects(context);
         }
 
         if (context.hatXAxis != -1 && context.hatYAxis != -1) {
@@ -2453,21 +2613,40 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 return;
             }
             boolean triggersMatter = format.hasTriggerMotors();
-            if (ctx.lowFreqMotor == ctx.sentLowFreqMotor && ctx.highFreqMotor == ctx.sentHighFreqMotor &&
-                    (!triggersMatter || (ctx.leftTriggerMotor == ctx.sentLeftTriggerMotor &&
-                            ctx.rightTriggerMotor == ctx.sentRightTriggerMotor))) {
+            low = ctx.lowFreqMotor;
+            high = ctx.highFreqMotor;
+            leftTrigger = ctx.leftTriggerMotor;
+            rightTrigger = ctx.rightTriggerMotor;
+            if (triggersMatter) {
+                // On top of the host's own trigger rumble: adaptive trigger effects played as vibration, and
+                // the main rumble when the triggers are to follow it. The strongest of them is what the motor gets
+                leftTrigger = strongerMotorLevel(leftTrigger, ctx.leftEffectMotor);
+                rightTrigger = strongerMotorLevel(rightTrigger, ctx.rightEffectMotor);
+                if (prefConfig.rumbleInTriggers) {
+                    short mirrored = BluetoothHidRumble.triggerLevelFromMainRumble(low, high);
+                    leftTrigger = strongerMotorLevel(leftTrigger, mirrored);
+                    rightTrigger = strongerMotorLevel(rightTrigger, mirrored);
+                }
+            }
+            if (low == ctx.sentLowFreqMotor && high == ctx.sentHighFreqMotor &&
+                    (!triggersMatter || (leftTrigger == ctx.sentLeftTriggerMotor && rightTrigger == ctx.sentRightTriggerMotor))) {
                 // The pad already has these levels
                 ctx.rumbleDirty = false;
                 return;
             }
-            low = ctx.sentLowFreqMotor = ctx.lowFreqMotor;
-            high = ctx.sentHighFreqMotor = ctx.highFreqMotor;
-            leftTrigger = ctx.sentLeftTriggerMotor = ctx.leftTriggerMotor;
-            rightTrigger = ctx.sentRightTriggerMotor = ctx.rightTriggerMotor;
+            ctx.sentLowFreqMotor = low;
+            ctx.sentHighFreqMotor = high;
+            ctx.sentLeftTriggerMotor = leftTrigger;
+            ctx.sentRightTriggerMotor = rightTrigger;
             ctx.rumbleSentAtMs = now;
             ctx.rumbleDirty = false;
         }
         deliverBtHidRumble(ctx, low, high, leftTrigger, rightTrigger);
+    }
+
+    // Motor levels are unsigned 16-bit values kept in shorts
+    private static short strongerMotorLevel(short first, short second) {
+        return (first & 0xFFFF) >= (second & 0xFFFF) ? first : second;
     }
 
     public void handleRumble(short controllerNumber, short lowFreqMotor, short highFreqMotor) {
@@ -2487,6 +2666,81 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (deviceContext.controllerNumber == controllerNumber) {
                 deviceContext.device.rumble(lowFreqMotor, highFreqMotor);
             }
+        }
+    }
+
+    // DualSense adaptive trigger effects from the host (it emulates a DualSense), for pads that have plain
+    // vibration motors in their triggers instead: see AdaptiveTriggerEffect. Any thread.
+    public void handleAdaptiveTriggers(short controllerNumber, byte eventFlags, byte typeLeft, byte typeRight, byte[] left, byte[] right) {
+        if (stopped) {
+            return;
+        }
+        final AdaptiveTriggerEffect leftEffect = (eventFlags & MoonBridge.DS_EFFECT_LEFT_TRIGGER) != 0
+                ? AdaptiveTriggerEffect.parse(typeLeft, left) : null;
+        final AdaptiveTriggerEffect rightEffect = (eventFlags & MoonBridge.DS_EFFECT_RIGHT_TRIGGER) != 0
+                ? AdaptiveTriggerEffect.parse(typeRight, right) : null;
+        mainThreadHandler.post(() -> {
+            for (int i = 0; i < inputDeviceContexts.size(); i++) {
+                InputDeviceContext ctx = inputDeviceContexts.valueAt(i);
+                if (ctx.controllerNumber != controllerNumber || !ctx.btHidHasTriggerMotors()) {
+                    continue;
+                }
+                if (leftEffect != null) {
+                    if (leftEffect.kind != ctx.leftTriggerEffect.kind || leftEffect.strength != ctx.leftTriggerEffect.strength) {
+                        LimeLog.info("Adaptive trigger effect, left: mode 0x" + Integer.toHexString(typeLeft & 0xFF) + " kind " + leftEffect.kind
+                                + " level " + (leftEffect.strength * 100 / 65535) + "%");
+                    }
+                    ctx.leftTriggerEffect = leftEffect;
+                }
+                if (rightEffect != null) {
+                    if (rightEffect.kind != ctx.rightTriggerEffect.kind || rightEffect.strength != ctx.rightTriggerEffect.strength) {
+                        LimeLog.info("Adaptive trigger effect, right: mode 0x" + Integer.toHexString(typeRight & 0xFF) + " kind " + rightEffect.kind
+                                + " level " + (rightEffect.strength * 100 / 65535) + "%");
+                    }
+                    ctx.rightTriggerEffect = rightEffect;
+                }
+                updateTriggerEffects(ctx);
+            }
+        });
+    }
+
+    // Main thread: after a trigger moved, an effect changed or a tick ran out. Works out what the trigger motors
+    // should play for the adaptive trigger effects and hands it to the rumble path.
+    private void updateTriggerEffects(InputDeviceContext ctx) {
+        if (stopped || (ctx.leftTriggerEffect.kind == AdaptiveTriggerEffect.NONE && ctx.rightTriggerEffect.kind == AdaptiveTriggerEffect.NONE
+                && ctx.leftEffectMotor == 0 && ctx.rightEffectMotor == 0)) {
+            return;
+        }
+        long now = SystemClock.uptimeMillis();
+        int leftPosition = ctx.leftTrigger & 0xFF;
+        int rightPosition = ctx.rightTrigger & 0xFF;
+        boolean tickStarted = false;
+        if (ctx.leftTriggerEffect.ticksBetween(ctx.leftEffectPosition, leftPosition)) {
+            ctx.leftTickUntilMs = now + AdaptiveTriggerEffect.TICK_MS;
+            tickStarted = true;
+        }
+        if (ctx.rightTriggerEffect.ticksBetween(ctx.rightEffectPosition, rightPosition)) {
+            ctx.rightTickUntilMs = now + AdaptiveTriggerEffect.TICK_MS;
+            tickStarted = true;
+        }
+        ctx.leftEffectPosition = leftPosition;
+        ctx.rightEffectPosition = rightPosition;
+        short leftLevel = (short) (now < ctx.leftTickUntilMs && ctx.leftTriggerEffect.kind == AdaptiveTriggerEffect.RESISTANCE
+                ? ctx.leftTriggerEffect.strength : ctx.leftTriggerEffect.vibrationAt(leftPosition));
+        short rightLevel = (short) (now < ctx.rightTickUntilMs && ctx.rightTriggerEffect.kind == AdaptiveTriggerEffect.RESISTANCE
+                ? ctx.rightTriggerEffect.strength : ctx.rightTriggerEffect.vibrationAt(rightPosition));
+        if (tickStarted) {
+            // Come back when the tick is over to take the motor down again
+            mainThreadHandler.postDelayed(() -> updateTriggerEffects(ctx), AdaptiveTriggerEffect.TICK_MS + 5);
+        }
+        synchronized (ctx.rumbleLock) {
+            if (leftLevel == ctx.leftEffectMotor && rightLevel == ctx.rightEffectMotor) {
+                return;
+            }
+            ctx.leftEffectMotor = leftLevel;
+            ctx.rightEffectMotor = rightLevel;
+            ctx.rumbleDirty = true;
+            armRumbleTimerLocked(ctx, 0);
         }
     }
 
@@ -2598,6 +2852,9 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         if (stopped) {
             return;
         }
+
+        LimeLog.debug("Host asks for " + (motionType == MoonBridge.LI_MOTION_TYPE_GYRO ? "gyro" : "accel") +
+                " at " + reportRateHz + " Hz from controller " + controllerNumber);
 
         // Report rate is restricted to <= 200 Hz without the HIGH_SAMPLING_RATE_SENSORS permission
         reportRateHz = (short) Math.min(200, reportRateHz);
@@ -3186,9 +3443,30 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                                       float leftStickX, float leftStickY,
                                       float rightStickX, float rightStickY,
                                       float leftTrigger, float rightTrigger) {
-        GenericControllerContext context = usbDeviceContexts.get(controllerId);
+        UsbDeviceContext context = usbDeviceContexts.get(controllerId);
         if (context == null) {
             return;
+        }
+
+        // Start held and released: the game menu (second press of a double press) or the mouse mode,
+        // as for a gamepad driven by the system
+        boolean startDown = (buttonFlags & ControllerPacket.PLAY_FLAG) != 0;
+        boolean startWasDown = (context.inputMap & ControllerPacket.PLAY_FLAG) != 0;
+        if (startDown && !startWasDown) {
+            context.startDownTime = SystemClock.uptimeMillis();
+            context.backMenuPending = context.startDownTime - context.startUpTime <= QUICK_MENU_FIRST_STAGE_MS;
+        }
+        else if (!startDown && startWasDown) {
+            context.startUpTime = SystemClock.uptimeMillis();
+            if (context.startUpTime - context.startDownTime > START_DOWN_TIME_MOUSE_MODE_MS) {
+                if (prefConfig.enableBackMenu && context.backMenuPending) {
+                    context.backMenuPending = false;
+                    mainThreadHandler.post(() -> gestures.showGameMenu(context));
+                }
+                else if (prefConfig.mouseEmulation) {
+                    mainThreadHandler.post(context::toggleMouseEmulation);
+                }
+            }
         }
 
         Vector2d leftStickVector = populateCachedVector(leftStickX, leftStickY);
@@ -3230,11 +3508,31 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         conn.sendControllerMotionEvent((byte)context.controllerNumber, motionType, motionX, motionY, motionZ);
     }
 
+    // USB driver thread. The first report brings the connect card, later ones refresh the level and warn when low.
+    @Override
+    public void reportControllerBattery(int controllerId, byte state, byte percentage) {
+        UsbDeviceContext context = usbDeviceContexts.get(controllerId);
+        if (context == null) {
+            return;
+        }
+        if (!context.usbBatteryKnown) {
+            context.noticePending = notices != null;
+        }
+        context.usbBatteryKnown = true;
+        context.usbBatteryState = state;
+        context.usbBatteryPercent = percentage;
+        reportBtBattery(context, "USB " + (percentage & 0xFF) + "%", state, percentage, true);
+    }
+
     @Override
     public void deviceRemoved(AbstractController controller) {
         UsbDeviceContext context = usbDeviceContexts.get(controller.getControllerId());
         if (context != null) {
             LimeLog.info("Removed controller: "+controller.getControllerId());
+            if (notices != null) {
+                int key = noticeKey(context);
+                mainThreadHandler.post(() -> notices.dismiss(key));
+            }
             releaseControllerNumber(context);
             context.destroy();
             usbDeviceContexts.remove(controller.getControllerId());
@@ -3348,6 +3646,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public String name;
         public short lowFreqMotor, highFreqMotor;
         public short leftTriggerMotor, rightTriggerMotor;
+        // Adaptive trigger effects played on the trigger motors (updateTriggerEffects). Main thread: the effects, the
+        // trigger positions they were last worked out for, when a running tick ends. The levels: guarded by rumbleLock
+        AdaptiveTriggerEffect leftTriggerEffect = AdaptiveTriggerEffect.OFF, rightTriggerEffect = AdaptiveTriggerEffect.OFF;
+        int leftEffectPosition, rightEffectPosition;
+        long leftTickUntilMs, rightTickUntilMs;
+        short leftEffectMotor, rightEffectMotor;
 
         // Coalesced rumble state, guarded by rumbleLock. Invariant: rumbleDirty => rumbleTimerArmed.
         final Object rumbleLock = new Object();
@@ -3389,6 +3693,12 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
         public boolean btBatteryLogged;
         volatile boolean logNextBattery;
         public volatile BluetoothGattBattery btBattery;
+        // Read through the Bluetooth packet log (rawReportPads); the charge byte of the last report, -1 before the first
+        volatile boolean rawReports;
+        volatile int rawBatteryStatus = -1;
+        boolean rawBatteryDistrustLogged;
+        // Reader thread: when the next motion events are due
+        long rawAccelDueNs, rawGyroDueNs;
 
         // On-screen card (GamepadNoticeOverlay). noticePending: the connect card is waiting for a battery reading
         volatile boolean noticePending;
@@ -3500,6 +3810,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
             if (battery != null) {
                 battery.close();
             }
+            rawReports = false;
+            rawReportPads.remove(this);
 
             mainThreadHandler.removeCallbacks(noticeTimeoutRunnable);
             noticePending = false;
@@ -3638,8 +3950,16 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 capabilities |= MoonBridge.LI_CCAP_GYRO;
             }
 
+            // ... or the pad's own reports are read from the Bluetooth packet log and carry them
+            // A reader between two connections of a log that was served counts: the pad is announced only once
+            boolean rawMotion = rawReports && prefConfig.gamepadMotionSensors && snoopReader != null
+                    && (snoopReader.isConnected() || BluetoothSnoopReader.wasEverServed());
+            if (rawMotion) {
+                capabilities |= MoonBridge.LI_CCAP_ACCEL | MoonBridge.LI_CCAP_GYRO;
+            }
+
             byte reportedType;
-            if (type != MoonBridge.LI_CTYPE_PS && sensorManager != null) {
+            if (type != MoonBridge.LI_CTYPE_PS && (sensorManager != null || rawMotion)) {
                 // Override the detected controller type if we're emulating motion sensors on an Xbox controller
                 Toast.makeText(activityContext, activityContext.getResources().getText(R.string.toast_controller_type_changed), Toast.LENGTH_LONG).show();
                 reportedType = MoonBridge.LI_CTYPE_UNKNOWN;
@@ -3661,6 +3981,10 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
                 }
             }
 
+            LimeLog.debug("Arrival of " + name + " as controller " + controllerNumber + ": type " + type + ", reported " + reportedType +
+                    ", capabilities 0x" + Integer.toHexString(capabilities & 0xFFFF) + ", raw reports " + rawReports +
+                    ", motion setting " + prefConfig.gamepadMotionSensors + ", packet log " +
+                    (snoopReader == null ? "no reader" : snoopReader.isConnected() ? "connected" : BluetoothSnoopReader.wasEverServed() ? "reconnecting" : "never served"));
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     reportedType, supportedButtonFlags, capabilities);
 
@@ -3782,6 +4106,8 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
     class UsbDeviceContext extends InputDeviceContext {
         public AbstractController device;
+        public volatile boolean usbBatteryKnown;
+        public volatile byte usbBatteryState, usbBatteryPercent;
 
 //        @Override
 //        public void destroy() {
@@ -3815,6 +4141,11 @@ public class ControllerHandler implements InputManager.InputDeviceListener, UsbD
 
             conn.sendControllerArrivalEvent((byte)controllerNumber, getActiveControllerMask(),
                     type, device.getSupportedButtonFlags(), capabilities);
+
+            // The pad reports its charge right after it connects, before the host knows it
+            if (usbBatteryKnown) {
+                conn.sendControllerBatteryEvent((byte) controllerNumber, usbBatteryState, usbBatteryPercent);
+            }
         }
     }
 }

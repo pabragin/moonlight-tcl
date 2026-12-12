@@ -52,6 +52,14 @@ public class UsbDriverService extends Service implements UsbDriverListener {
     }
 
     @Override
+    public void reportControllerBattery(int controllerId, byte state, byte percentage) {
+        // Call through to the client's listener
+        if (listener != null) {
+            listener.reportControllerBattery(controllerId, state, percentage);
+        }
+    }
+
+    @Override
     public void reportControllerMotion(int controllerId, byte motionType, float motionX, float motionY, float motionZ) {
         // Call through to the client's listener
         if (listener != null) {
@@ -123,10 +131,11 @@ public class UsbDriverService extends Service implements UsbDriverListener {
         public void setListener(UsbDriverListener listener) {
             UsbDriverService.this.listener = listener;
 
-            // Report all controllerMap that already exist
+            // Report all controllerMap that already exist, with their last charge
             if (listener != null) {
                 for (AbstractController controller : controllers) {
                     listener.deviceAdded(controller);
+                    controller.replayBattery();
                 }
             }
         }

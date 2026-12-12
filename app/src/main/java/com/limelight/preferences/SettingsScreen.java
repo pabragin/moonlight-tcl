@@ -194,19 +194,28 @@ public final class SettingsScreen {
         ));
 
         categories.add(new Category(R.string.settings_cat_gamepad).add(
+                // Basics
                 slider("seekbar_deadzone", R.string.title_seekbar_deadzone, R.string.summary_seekbar_deadzone, 5, -20, 20, 1, 0, 1, c.getString(R.string.suffix_seekbar_deadzone)),
                 toggle("checkbox_multi_controller", R.string.title_checkbox_multi_controller, R.string.summary_checkbox_multi_controller, true),
+                toggle("checkbox_flip_face_buttons", R.string.title_checkbox_flip_face_buttons, R.string.summary_checkbox_flip_face_buttons, false),
+                // Rumble
                 toggle("checkbox_enable_rumble", R.string.title_enable_rumble, R.string.summary_enable_rumble, true),
-                toggle("checkbox_gamepad_notices", R.string.title_checkbox_gamepad_notices, R.string.summary_checkbox_gamepad_notices, true),
-                toggle("checkbox_gamepad_enable_battery_report", R.string.title_checkbox_gamepad_enable_battery_report, R.string.summary_checkbox_gamepad_enable_battery_report, false),
+                dep(toggle("checkbox_rumble_in_triggers", R.string.title_checkbox_rumble_in_triggers, R.string.summary_checkbox_rumble_in_triggers, false), "checkbox_enable_rumble"),
+                dep(toggle("checkbox_adaptive_triggers_rumble", R.string.title_checkbox_adaptive_triggers_rumble, R.string.summary_checkbox_adaptive_triggers_rumble, true), "checkbox_enable_rumble"),
+                // Mouse and touchpad
                 toggle("checkbox_mouse_emulation", R.string.title_checkbox_mouse_emulation, R.string.summary_checkbox_mouse_emulation, true),
                 dep(choice(c, "analog_scrolling", R.string.title_analog_scrolling, R.string.summary_analog_scrolling, "right", R.array.analog_scrolling_names, R.array.analog_scrolling_values), "checkbox_mouse_emulation"),
-                toggle("checkbox_flip_face_buttons", R.string.title_checkbox_flip_face_buttons, R.string.summary_checkbox_flip_face_buttons, false),
                 toggle("checkbox_gamepad_touchpad_as_mouse", R.string.title_checkbox_gamepad_touchpad_as_mouse, R.string.summary_checkbox_gamepad_touchpad_as_mouse, false),
+                // Sensors, charge and cards
                 toggle("checkbox_gamepad_motion_sensors", R.string.title_checkbox_gamepad_motion_sensors, R.string.summary_checkbox_gamepad_motion_sensors, true),
+                toggle("checkbox_gamepad_notices", R.string.title_checkbox_gamepad_notices, R.string.summary_checkbox_gamepad_notices, true),
+                toggle("checkbox_gamepad_enable_battery_report", R.string.title_checkbox_gamepad_enable_battery_report, R.string.summary_checkbox_gamepad_enable_battery_report, false),
+                // Connection: USB driver, Bluetooth reconnect helper, Joy-Con
+                choice(c, PreferenceConfiguration.USB_GAMEPAD_DRIVER_PREF_STRING, R.string.title_usb_gamepad_driver, R.string.summary_usb_gamepad_driver, PreferenceConfiguration.DEFAULT_USB_GAMEPAD_DRIVER, R.array.usb_gamepad_driver_names, R.array.usb_gamepad_driver_values),
+                notInProfiles(toggle(com.limelight.shell.PadReconnectStarter.PREF_KEY, R.string.title_checkbox_pad_reconnect, R.string.summary_checkbox_pad_reconnect, false)),
                 toggle("checkbox_enable_joyconfix", R.string.title_joyconfix, R.string.summary_joyconfix, false),
-                toggle("checkbox_usb_driver", R.string.title_checkbox_xb1_driver, R.string.summary_checkbox_xb1_driver, true),
-                dep(toggle("checkbox_usb_bind_all", R.string.title_checkbox_usb_bind_all, R.string.summary_checkbox_usb_bind_all, true), "checkbox_usb_driver")
+                // Attached gamepads and a rumble test
+                notInProfiles(action("pref_debug_info", R.string.title_debug_info, R.string.summary_debug_info, null))
         ));
 
         categories.add(new Category(R.string.settings_cat_input).add(
@@ -233,8 +242,7 @@ public final class SettingsScreen {
                 toggle("checkbox_prevent_packet_loss", R.string.title_prevent_packet_loss, R.string.summary_prevent_packet_loss, false),
                 toggle("checkbox_minimal_post_processing", R.string.title_minimal_post_processing, R.string.summary_minimal_post_processing, !PreferenceConfiguration.isTclG15WithCorruptGameMode()),
                 toggle("checkbox_tv_compositor_layer", R.string.title_tv_compositor_layer, R.string.summary_tv_compositor_layer, PreferenceConfiguration.isTclFirmwareWithExitFreeze()),
-                toggle("checkbox_latency_test", R.string.title_latency_test, R.string.summary_latency_test, false),
-                notInProfiles(action("pref_debug_info", R.string.title_debug_info, R.string.summary_debug_info, null))
+                toggle("checkbox_latency_test", R.string.title_latency_test, R.string.summary_latency_test, false)
         ));
 
         categories.add(new Category(R.string.settings_cat_about).add(

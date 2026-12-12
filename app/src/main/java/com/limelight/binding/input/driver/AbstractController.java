@@ -18,6 +18,7 @@ public abstract class AbstractController {
     protected float accelX, accelY, accelZ;
     protected short capabilities;
     protected byte type;
+    protected String name;
 
     public int getControllerId() {
         return deviceId;
@@ -39,6 +40,11 @@ public abstract class AbstractController {
         return capabilities;
     }
 
+    /** The product name from the USB descriptor, null when the device has none. */
+    public String getName() {
+        return name;
+    }
+
     public byte getType() {
         return type;
     }
@@ -54,6 +60,24 @@ public abstract class AbstractController {
     protected void reportInput() {
         listener.reportControllerState(deviceId, buttonFlags, leftStickX, leftStickY,
                 rightStickX, rightStickY, leftTrigger, rightTrigger);
+    }
+
+    // The last charge the pad reported: a new listener (the stream taking the pad over from the app's screens,
+    // or back) gets it at once, the pad itself only reports changes
+    private byte lastBatteryState = -1;
+    private byte lastBatteryPercent;
+
+    protected void reportBattery(byte state, byte percentage) {
+        lastBatteryState = state;
+        lastBatteryPercent = percentage;
+        listener.reportControllerBattery(deviceId, state, percentage);
+    }
+
+    /** Sends the last reported charge again, if any. */
+    public void replayBattery() {
+        if (lastBatteryState >= 0) {
+            listener.reportControllerBattery(deviceId, lastBatteryState, lastBatteryPercent);
+        }
     }
 
     // New method to report motion events

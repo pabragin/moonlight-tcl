@@ -7,6 +7,9 @@ public interface UsbDriverListener {
                                float leftTrigger, float rightTrigger);
     void reportControllerMotion(int controllerId, byte motionType, float motionX, float motionY, float motionZ);
 
+    /** Charge as the pad itself reports it: a LI_BATTERY_STATE_* value and a percentage. */
+    void reportControllerBattery(int controllerId, byte state, byte percentage);
+
     void deviceRemoved(AbstractController controller);
     void deviceAdded(AbstractController controller);
 }

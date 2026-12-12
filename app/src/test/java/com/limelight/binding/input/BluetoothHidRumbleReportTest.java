@@ -241,6 +241,17 @@ public class BluetoothHidRumbleReportTest {
     }
 
     @Test
+    public void triggersFollowTheMainRumble() {
+        // the light motor in full
+        assertEquals((short) 0x8000, BluetoothHidRumble.triggerLevelFromMainRumble((short) 0, (short) 0x8000));
+        // the heavy motor at half
+        assertEquals((short) 0x7FFF, BluetoothHidRumble.triggerLevelFromMainRumble((short) 0xFFFF, (short) 0));
+        // whichever is stronger
+        assertEquals((short) 0xFFFF, BluetoothHidRumble.triggerLevelFromMainRumble((short) 0xFFFF, (short) 0xFFFF));
+        assertEquals(0, BluetoothHidRumble.triggerLevelFromMainRumble((short) 0, (short) 0));
+    }
+
+    @Test
     public void gattBatteryLevelIsOnePercentByte() {
         assertEquals(Integer.valueOf(87), BluetoothGattBattery.parseLevel(new byte[] {(byte) 87}));
         assertEquals(Integer.valueOf(100), BluetoothGattBattery.parseLevel(new byte[] {100, 0}));

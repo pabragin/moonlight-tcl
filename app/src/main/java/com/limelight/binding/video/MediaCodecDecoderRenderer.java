@@ -110,6 +110,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private PerfOverlayListener perfListener;
 
     private static final int CR_MAX_TRIES = 10;
+    // Frames out after a recovery or an eaten exception that mark it as over: it no longer counts towards CR_MAX_TRIES
+    private static final int CR_STABLE_FRAMES_TO_RESET = 60;
     private static final int CR_RECOVERY_TYPE_NONE = 0;
     private static final int CR_RECOVERY_TYPE_FLUSH = 1;
     private static final int CR_RECOVERY_TYPE_RESTART = 2;
@@ -125,6 +127,8 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
     private static final int CR_FLAG_ALL = CR_FLAG_INPUT_THREAD | CR_FLAG_RENDER_THREAD | CR_FLAG_CHOREOGRAPHER;
     private int codecRecoveryThreadQuiescedFlags = 0;
     private int codecRecoveryAttempts = 0;
+    // Written by the output thread, reset by recovery and the exception path; a lost increment is harmless
+    private volatile int framesOutSinceTrouble = 0;
 
     private MediaFormat inputFormat;
     private String lowLatencyInfo;
@@ -850,6 +854,11 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 boolean hdrRestart = hdrRestartPending;
                 hdrRestartPending = false;
                 if (codecRecoveryType.get() != CR_RECOVERY_TYPE_NONE && !hdrRestart) {
+                    if (codecRecoveryAttempts > 0 && framesOutSinceTrouble >= CR_STABLE_FRAMES_TO_RESET) {
+                        LimeLog.info("Decoder ran " + framesOutSinceTrouble + " frames since the last recovery, resetting the attempt counter");
+                        codecRecoveryAttempts = 0;
+                    }
+                    framesOutSinceTrouble = 0;
                     codecRecoveryAttempts++;
                     LimeLog.info("Codec recovery attempt: "+codecRecoveryAttempts);
                 }
@@ -1053,6 +1062,10 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
             // first exception. If we are still receiving exceptions 3 seconds later, we will
             // throw the original exception again.
             //
+            if (initialException != null && framesOutSinceTrouble >= CR_STABLE_FRAMES_TO_RESET) {
+                // The decoder recovered from the earlier exception: treat this one as a new first exception
+                initialException = null;
+            }
             if (initialException != null) {
                 // This isn't the first time we've had an exception processing video
                 if (SystemClock.uptimeMillis() - initialExceptionTimestamp >= EXCEPTION_REPORT_DELAY_MS) {
@@ -1068,6 +1081,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                 // This is the first exception we've hit
                 initialException = new RendererException(this, e);
                 initialExceptionTimestamp = SystemClock.uptimeMillis();
+                framesOutSinceTrouble = 0;
             }
         }
 
@@ -1326,6 +1340,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
 
                 long presentationTimeUs = info.presentationTimeUs;
                 numFramesOut++;
+                framesOutSinceTrouble++;
 
                 try {
                     if (prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {
@@ -1418,6 +1433,7 @@ public class MediaCodecDecoderRenderer extends VideoDecoderRenderer implements C
                             int lastIndex = outIndex;
 
                             numFramesOut++;
+                            framesOutSinceTrouble++;
 
                             // Render the latest frame now if frame pacing isn't in balanced mode
                             if (prefs.framePacing != PreferenceConfiguration.FRAME_PACING_BALANCED) {

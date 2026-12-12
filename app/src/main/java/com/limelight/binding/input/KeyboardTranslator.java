@@ -141,7 +141,8 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
 
             for (int i = 0; i <= maxKeyCode; i++) {
                 int deviceKeyCode = device.getKeyCodeForKeyLocation(i);
-                if (deviceKeyCode != KeyEvent.KEYCODE_UNKNOWN) {
+                // Some keyboards report codes above getMaxKeyCode() for extra keys: leave those unmapped
+                if (deviceKeyCode > KeyEvent.KEYCODE_UNKNOWN && deviceKeyCode <= maxKeyCode) {
                     deviceKeyCodeToQwertyKeyCode[deviceKeyCode] = i;
                 }
             }
@@ -152,7 +153,7 @@ public class KeyboardTranslator implements InputManager.InputDeviceListener {
         }
 
         public int getQwertyKeyCodeForDeviceKeyCode(int deviceKeyCode) {
-            if (deviceKeyCode > KeyEvent.getMaxKeyCode()) {
+            if (deviceKeyCode < 0 || deviceKeyCode >= deviceKeyCodeToQwertyKeyCode.length) {
                 return KeyEvent.KEYCODE_UNKNOWN;
             }
 

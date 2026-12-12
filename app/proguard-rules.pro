@@ -25,3 +25,6 @@
 
 # HiddenApiBypass reflects on its own helper classes
 -keep class org.lsposed.hiddenapibypass.** {*;}
+
+# Started by name with app_process as the shell user (see the class comment)
+-keep class com.limelight.shell.PadReconnectDaemon { public static void main(java.lang.String[]); }

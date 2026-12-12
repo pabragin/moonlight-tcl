@@ -3,6 +3,7 @@ package com.limelight.preferences;
 import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
@@ -38,6 +39,7 @@ import com.limelight.profiles.SettingsProfile;
 import com.limelight.ui.PanelMenu;
 import com.limelight.ui.SliderTrackView;
 import com.limelight.ui.ToggleView;
+import com.limelight.shell.PadReconnectStarter;
 import com.limelight.utils.Dialog;
 import com.limelight.utils.HelpLauncher;
 import com.limelight.utils.UiHelper;
@@ -147,6 +149,19 @@ public class SettingsActivity extends Activity {
         itemAdapter = new ItemAdapter();
         itemList.setAdapter(itemAdapter);
         itemList.setOnItemClickListener((parent, view, position, id) -> onRowClick(itemAdapter.getItem(position)));
+        // The row under focus shows its whole explanation, the others two lines
+        itemList.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                updateSummaryLines();
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) {
+                updateSummaryLines();
+            }
+        });
+        itemList.setOnFocusChangeListener((v, hasFocus) -> updateSummaryLines());
 
         build();
         categoryList.requestFocus();
@@ -241,6 +256,13 @@ public class SettingsActivity extends Activity {
             new Handler().post(this::build);
             return true;
         };
+        SettingsScreen.Item padReconnect = find(PadReconnectStarter.PREF_KEY);
+        if (padReconnect != null) {
+            padReconnect.onChange = (item, value) -> {
+                switchPadReconnect(item, Boolean.TRUE.equals(value));
+                return true;
+            };
+        }
         find("checkbox_enable_rumble").onChange = (item, value) -> {
             if (Boolean.TRUE.equals(value) && !profileMode && !BluetoothHidRumble.hasPermission(this)) {
                 requestPermissions(new String[] { Manifest.permission.BLUETOOTH_CONNECT }, BT_PERMISSION_REQUEST_CODE);
@@ -261,6 +283,36 @@ public class SettingsActivity extends Activity {
         if (selectedRow >= 0) {
             itemList.setSelection(Math.min(selectedRow, Math.max(0, itemAdapter.getCount() - 1)));
         }
+    }
+
+    // The helper runs outside the app, started through the TV's own adb: slow enough for a thread, and when
+    // it cannot be started the switch goes back to off with the reason on the screen
+    private void switchPadReconnect(SettingsScreen.Item item, boolean on) {
+        final Context app = getApplicationContext();
+        if (!on) {
+            new Thread(PadReconnectStarter::stop, "pad-reconnect-stop").start();
+            return;
+        }
+        Toast.makeText(this, R.string.pad_reconnect_starting, Toast.LENGTH_LONG).show();
+        new Thread(() -> {
+            PadReconnectStarter.Result result = PadReconnectStarter.start(app, true);
+            runOnUiThread(() -> {
+                if (result == PadReconnectStarter.Result.RUNNING) {
+                    Toast.makeText(app, R.string.pad_reconnect_running, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                android.preference.PreferenceManager.getDefaultSharedPreferences(app).edit()
+                        .putBoolean(PadReconnectStarter.PREF_KEY, false).apply();
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                refreshRow(item);
+                int message = result == PadReconnectStarter.Result.ADB_OFF ? R.string.pad_reconnect_adb_off
+                        : result == PadReconnectStarter.Result.NOT_AUTHORIZED ? R.string.pad_reconnect_not_authorized
+                        : R.string.pad_reconnect_failed;
+                Dialog.displayDialog(this, getString(R.string.title_checkbox_pad_reconnect), getString(message), false);
+            });
+        }, "pad-reconnect-start").start();
     }
 
     private SettingsScreen.Item find(String key) {
@@ -601,6 +653,24 @@ public class SettingsActivity extends Activity {
         PanelMenu.show(this, getString(item.title), rows);
     }
 
+    private static final int SUMMARY_LINES = 2;
+
+    private void setSummaryLines(View row, int position) {
+        TextView summary = row.findViewById(R.id.rowSummary);
+        boolean focused = itemList.hasFocus() && position == itemList.getSelectedItemPosition();
+        int lines = focused ? Integer.MAX_VALUE : SUMMARY_LINES;
+        if (summary != null && summary.getMaxLines() != lines) {
+            summary.setMaxLines(lines);
+        }
+    }
+
+    private void updateSummaryLines() {
+        int first = itemList.getFirstVisiblePosition();
+        for (int i = 0; i < itemList.getChildCount(); i++) {
+            setSummaryLines(itemList.getChildAt(i), first + i);
+        }
+    }
+
     private void showSlider(SettingsScreen.Item item) {
         float density = getResources().getDisplayMetrics().density;
         LinearLayout layout = new LinearLayout(this);
@@ -870,6 +940,7 @@ public class SettingsActivity extends Activity {
                 convertView = LayoutInflater.from(SettingsActivity.this).inflate(R.layout.settings_row, parent, false);
             }
             bind(convertView, getItem(position));
+            setSummaryLines(convertView, position);
             return convertView;
         }
 

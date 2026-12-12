@@ -294,5 +294,7 @@ Java_com_limelight_nvstream_jni_MoonBridge_reattachUsbKernelDriver(JNIEnv *env, 
     ctl.ifno = interfaceId;
     ctl.ioctl_code = USBDEVFS_CONNECT;
     ctl.data = NULL;
-    return ioctl(fd, USBDEVFS_IOCTL, &ctl) < 0 ? -errno : 0;
+    // The kernel answers 1 when a driver was bound, 0 when none matches, -EBUSY when one is already attached
+    int ret = ioctl(fd, USBDEVFS_IOCTL, &ctl);
+    return ret < 0 ? -errno : ret;
 }

@@ -7,7 +7,9 @@ import android.content.res.Configuration;
 import android.os.Build;
 import android.view.Display;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
 
 import com.limelight.nvstream.jni.MoonBridge;
 import com.limelight.profiles.ProfilesManager;
@@ -67,6 +69,10 @@ public class PreferenceConfiguration {
     private static final String ENABLE_PERF_OVERLAY_STRING = "checkbox_enable_perf_overlay";
     private static final String ENABLE_PERF_LOGGING = "checkbox_enable_perf_logging";
     private static final String BIND_ALL_USB_STRING = "checkbox_usb_bind_all";
+    /** Who drives Xbox gamepads on USB: "all" (the app, even pads the TV knows), "unknown" (the app, only pads the TV does not know), "off" (the TV) */
+    public static final String USB_GAMEPAD_DRIVER_PREF_STRING = "list_usb_gamepad_driver";
+    // Moonlight's own USB driver takes every cabled gamepad: its rumble goes over USB, never through the input stack
+    public static final String DEFAULT_USB_GAMEPAD_DRIVER = "all";
     private static final String MOUSE_EMULATION_STRING = "checkbox_mouse_emulation";
     private static final String ANALOG_SCROLLING_PREF_STRING = "analog_scrolling";
     private static final String MOUSE_NAV_BUTTONS_STRING = "checkbox_mouse_nav_buttons";
@@ -138,15 +144,12 @@ public class PreferenceConfiguration {
     private static final int DEFAULT_DEADZONE = 5;
     public static final String DEFAULT_LANGUAGE = "default";
     private static final boolean DEFAULT_MULTI_CONTROLLER = true;
-    private static final boolean DEFAULT_USB_DRIVER = true;
     private static final String DEFAULT_VIDEO_FORMAT = "auto";
 
     private static final boolean DEFAULT_ENABLE_HDR = true;
     private static final boolean DEFAULT_ENABLE_PERF_OVERLAY = false;
     private static final boolean DEFAULT_PERF_OVERLAY_BOTTOM = false;
     private static final boolean DEFAULT_ENABLE_PERF_LOGGING = false;
-    // Moonlight's own USB driver takes every cabled gamepad: its rumble goes over USB, never through the input stack
-    private static final boolean DEFAULT_BIND_ALL_USB = true;
     private static final boolean DEFAULT_MOUSE_EMULATION = true;
     private static final String DEFAULT_ANALOG_STICK_FOR_SCROLLING = "right";
     private static final boolean DEFAULT_MOUSE_NAV_BUTTONS = false;
@@ -306,6 +309,10 @@ public class PreferenceConfiguration {
     public boolean gamepadMotionSensors;
     public boolean gamepadTouchpadAsMouse;
     public boolean enableRumble;
+    /** Pads with trigger motors repeat the main rumble in the triggers (hosts with an Xbox 360 pad send none) */
+    public boolean rumbleInTriggers;
+    /** DualSense adaptive trigger effects from the host play as vibration on pads with motors in the triggers */
+    public boolean adaptiveTriggersAsRumble;
     public boolean preventPacketLoss;
 
     public boolean latencyTest;
@@ -801,7 +808,8 @@ private static int getFramePacingValue(Context context) {
         config.playHostAudio = prefs.getBoolean(HOST_AUDIO_PREF_STRING, DEFAULT_HOST_AUDIO);
         config.smallIconMode = prefs.getBoolean(SMALL_ICONS_PREF_STRING, false);
         config.multiController = prefs.getBoolean(MULTI_CONTROLLER_PREF_STRING, DEFAULT_MULTI_CONTROLLER);
-        config.usbDriver = prefs.getBoolean(USB_DRIVER_PREF_SRING, DEFAULT_USB_DRIVER);
+        String usbGamepadDriver = prefs.getString(USB_GAMEPAD_DRIVER_PREF_STRING, DEFAULT_USB_GAMEPAD_DRIVER);
+        config.usbDriver = !"off".equals(usbGamepadDriver);
         config.fullScreen = prefs.getBoolean(FULL_SCREEN_PREF_STRING, DEFAULT_FULL_SCREEN);
 
         config.enableHdr = prefs.getBoolean(ENABLE_HDR_PREF_STRING, DEFAULT_ENABLE_HDR);
@@ -809,7 +817,7 @@ private static int getFramePacingValue(Context context) {
         config.enablePerfLogging = prefs.getBoolean(ENABLE_PERF_LOGGING, DEFAULT_ENABLE_PERF_LOGGING);
         config.enablePerfOverlayLite = prefs.getBoolean("checkbox_enable_perf_overlay_lite",DEFAULT_ENABLE_PERF_OVERLAY);
         config.enablePerfOverlayBottom = prefs.getBoolean("checkbox_enable_perf_overlay_bottom",DEFAULT_PERF_OVERLAY_BOTTOM);
-        config.bindAllUsb = prefs.getBoolean(BIND_ALL_USB_STRING, DEFAULT_BIND_ALL_USB);
+        config.bindAllUsb = DEFAULT_USB_GAMEPAD_DRIVER.equals(usbGamepadDriver);
         config.mouseEmulation = prefs.getBoolean(MOUSE_EMULATION_STRING, DEFAULT_MOUSE_EMULATION);
         config.mouseNavButtons = prefs.getBoolean(MOUSE_NAV_BUTTONS_STRING, DEFAULT_MOUSE_NAV_BUTTONS);
         config.mouseSpeed = prefs.getInt(SEEKBAR_MOUSE_SPEED, DEFAULT_MOUSE_SPEED);
@@ -880,6 +888,8 @@ private static int getFramePacingValue(Context context) {
         config.gamepadTouchpadAsMouse = prefs.getBoolean(GAMEPAD_TOUCHPAD_AS_MOUSE_PREF_STRING, DEFAULT_GAMEPAD_TOUCHPAD_AS_MOUSE);
         config.gamepadMotionSensors = prefs.getBoolean(GAMEPAD_MOTION_SENSORS_PREF_STRING, DEFAULT_GAMEPAD_MOTION_SENSORS);
         config.enableRumble = prefs.getBoolean(ENABLE_RUMBLE_PREF_STRING, DEFAULT_ENABLE_RUMBLE);
+        config.rumbleInTriggers = prefs.getBoolean("checkbox_rumble_in_triggers", false);
+        config.adaptiveTriggersAsRumble = prefs.getBoolean("checkbox_adaptive_triggers_rumble", true);
         config.preventPacketLoss = prefs.getBoolean(PREVENT_PACKET_LOSS_PREF_STRING, DEFAULT_PREVENT_PACKET_LOSS);
 
         // Default to "on" only on TVs known to need the workarounds; the user can override either way
@@ -893,5 +903,45 @@ private static int getFramePacingValue(Context context) {
 
 
         return config;
+    }
+
+    /**
+     * The switches "own driver for USB gamepads" and "take over all Xbox gamepads on USB" are one choice now.
+     * Rewrites a settings map (the stored settings or a profile's options) in place; true when it changed.
+     * A missing old switch counts as its default, on.
+     */
+    public static boolean migrateUsbDriverOptions(Map<String, Object> options) {
+        if (!options.containsKey(USB_DRIVER_PREF_SRING) && !options.containsKey(BIND_ALL_USB_STRING)) {
+            return false;
+        }
+        Object driver = options.remove(USB_DRIVER_PREF_SRING);
+        Object all = options.remove(BIND_ALL_USB_STRING);
+        if (!options.containsKey(USB_GAMEPAD_DRIVER_PREF_STRING)) {
+            boolean driverOn = !(driver instanceof Boolean) || (Boolean) driver;
+            boolean allOn = !(all instanceof Boolean) || (Boolean) all;
+            options.put(USB_GAMEPAD_DRIVER_PREF_STRING, !driverOn ? "off" : allOn ? "all" : "unknown");
+        }
+        return true;
+    }
+
+    /** Settings stored by older versions, rewritten once at app start before anything reads them */
+    public static void migrateLegacyPrefs(Context context) {
+        SharedPreferences prefs = android.preference.PreferenceManager.getDefaultSharedPreferences(context);
+        Map<String, Object> options = new HashMap<>(prefs.getAll());
+        SharedPreferences.Editor editor = prefs.edit();
+        boolean changed = false;
+        if (migrateUsbDriverOptions(options)) {
+            editor.remove(USB_DRIVER_PREF_SRING).remove(BIND_ALL_USB_STRING)
+                    .putString(USB_GAMEPAD_DRIVER_PREF_STRING, (String) options.get(USB_GAMEPAD_DRIVER_PREF_STRING));
+            changed = true;
+        }
+        // The 8BitDo raw report switch is gone: the packet log is read whenever the TV keeps one
+        if (prefs.contains("checkbox_pad_raw_reports")) {
+            editor.remove("checkbox_pad_raw_reports");
+            changed = true;
+        }
+        if (changed) {
+            editor.apply();
+        }
     }
 }

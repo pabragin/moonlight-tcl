@@ -28,8 +28,9 @@ public abstract class AbstractXboxController extends AbstractController {
         this.device = device;
         this.connection = connection;
         this.type = MoonBridge.LI_CTYPE_XBOX;
+        this.name = device.getProductName();
         this.capabilities = MoonBridge.LI_CCAP_ANALOG_TRIGGERS | MoonBridge.LI_CCAP_RUMBLE;
-        this.buttonFlags =
+        this.supportedButtonFlags =
                 ControllerPacket.A_FLAG | ControllerPacket.B_FLAG | ControllerPacket.X_FLAG | ControllerPacket.Y_FLAG |
                         ControllerPacket.UP_FLAG | ControllerPacket.DOWN_FLAG | ControllerPacket.LEFT_FLAG | ControllerPacket.RIGHT_FLAG |
                         ControllerPacket.LB_FLAG | ControllerPacket.RB_FLAG |
@@ -71,9 +72,10 @@ public abstract class AbstractXboxController extends AbstractController {
                         long lastMillis = SystemClock.uptimeMillis();
                         res = connection.bulkTransfer(inEndpt, buffer, buffer.length, 3000);
 
-                        // If we get a zero length response, treat it as an error
+                        // A zero-length packet only ends a transfer that filled the endpoint's packet
+                        // size (a 64-byte reply from a wireless dongle); read on
                         if (res == 0) {
-                            res = -1;
+                            continue;
                         }
 
                         if (res == -1 && SystemClock.uptimeMillis() - lastMillis < 1000) {
@@ -81,9 +83,9 @@ public abstract class AbstractXboxController extends AbstractController {
                             AbstractXboxController.this.stop();
                             break;
                         }
-                    } while (res == -1 && !isInterrupted() && !stopped);
+                    } while (res <= 0 && !isInterrupted() && !stopped);
 
-                    if (res == -1 || stopped) {
+                    if (res <= 0 || stopped) {
                         break;
                     }
 
@@ -162,12 +164,24 @@ public abstract class AbstractXboxController extends AbstractController {
         }
 
 
-        // Release all interfaces
+        // Release all interfaces and hand them back to the system driver (xpad), as the keyboard drivers do
+        int fd = connection.getFileDescriptor();
+        java.util.Set<Integer> released = new java.util.HashSet<>();
         for (int i = 0; i < device.getInterfaceCount(); i++) {
             UsbInterface iface = device.getInterface(i);
 
+            // Alternate settings repeat an interface number, release each number once
+            if (!released.add(iface.getId())) {
+                continue;
+            }
             if (!connection.releaseInterface(iface)) {
                 LimeLog.warning("Failed to release interfaces");
+            }
+            if (fd >= 0) {
+                try {
+                    MoonBridge.reattachUsbKernelDriver(fd, iface.getId());
+                } catch (UnsatisfiedLinkError ignored) {
+                }
             }
         }
 

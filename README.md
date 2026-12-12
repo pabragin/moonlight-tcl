@@ -114,7 +114,7 @@ with dictation driven by the gamepad or the remote. A card when a pad joins, run
 | **TV** | TCL Google TV on Android 14 firmware: C8K, C6K, QM6K, QM8K and similar. Android 14 and `armeabi-v7a` only. |
 | **PC** | [Sunshine](https://github.com/LizardByte/Sunshine) or [Apollo](https://github.com/ClassicOldSong/Apollo). HDR needs a GPU that encodes HEVC Main 10 and an HDR game. |
 | **Network** | A cable, not Wi-Fi. Best is Ethernet through a **USB gigabit adapter**: the hop to the PC is under a millisecond. The TV's own port is 100 Mbps: the default 80 Mbps fits it, a higher bitrate needs the adapter. On Wi-Fi, turn off Wi-Fi scanning (see [Set up the TV](#set-up-the-tv)). |
-| **Gamepad** | Any pad the TV sees. Rumble over Bluetooth is verified on Xbox pads; a pad on a USB cable goes through Moonlight's own USB driver. |
+| **Gamepad** | Any pad the TV sees. Tested here: Xbox Wireless Controller and 8BitDo Ultimate 3 on Bluetooth, 8BitDo Ultimate 3 on its 2.4G dongle. A pad on a USB cable or dongle goes through Moonlight's own USB driver, in the app's menus too. Battery, gyro, trigger motors, reconnecting and the gamepad test: see [Gamepad extras](#gamepad-extras-battery-gyro-triggers-reconnecting). |
 
 > [!IMPORTANT]
 > **Does the TV freeze or go black when you leave the stream or open a menu over it? Update the TV firmware.** TCL fixed this in
@@ -136,6 +136,92 @@ with dictation driven by the gamepad or the remote. A card when a pad joins, run
 
 If the TV still freezes or reboots, open an issue with `adb logcat -v threadtime -b all` captured around the moment, or after a
 reboot the output of `adb shell dumpsys dropbox --print system_server_native_crash`.
+
+## Gamepad extras: battery, gyro, triggers, reconnecting
+
+Buttons, sticks and rumble work as soon as the pad is paired. A few more things need a switch somewhere, and this is where
+each of them is. *Settings → Gamepad → Gamepad test* shows what a pad really sends: buttons, sticks, triggers, rumble, charge
+and motion sensors, live.
+
+Tested here: **Xbox Wireless Controller** (Bluetooth: rumble, trigger motors, charge), **8BitDo Ultimate 3** on Bluetooth
+(rumble, trigger motors, gyro) and on its **2.4G dongle** (Moonlight's USB driver: rumble, charge in four steps).
+
+| You want | On the TV | In Moonlight TCL (`Settings → Gamepad`) | On the PC |
+|---|---|---|---|
+| **Gyro** of an 8BitDo Ultimate 3 on Bluetooth | Developer options → *Enable Bluetooth HCI snoop log* → *Enabled*, then restart Bluetooth | *Motion sensors* (on by default) | A virtual DualSense or DualShock 4; Sunshine and Vibepollo pick one by themselves with `gamepad = auto` |
+| **Charge** of a pad on the 8BitDo 2.4G dongle | nothing | *USB gamepads*: *App driver for all* (the default) | nothing |
+| **Trigger motors in games made for Xbox pads** | nothing | nothing | A virtual Xbox One / Series pad (Vibepollo: `gamepad = vhf_xbox`) |
+| **Trigger motors in games made for the DualSense** | nothing | *Adaptive triggers as vibration* (on by default) | A virtual DualSense (Vibepollo: `gamepad = vhf_ds5`) |
+| **Trigger motors in every other game** | nothing | *Rumble in the triggers* | nothing |
+| **A pad that blinks for ever instead of reconnecting** | Developer options → USB debugging and network debugging | *Reconnect helper for Bluetooth gamepads* | nothing |
+
+**Opening the developer options** (once): TV Settings → System → About, press OK seven times on *Android TV OS build*. The
+menu then appears as Settings → System → Developer options.
+
+### USB pads and dongles
+
+- **Moonlight's own driver** takes Xbox-type pads on a cable and 2.4G dongles while any screen of the app is open, not only in
+  a stream. The pad works the app's menus (D-pad and left stick move, A selects, B goes back, the Xbox button opens the TV's
+  home screen), its charge shows on the main screen, and a stream starts with the pad already in hand. Leaving the app hands
+  the pad back to the TV within two seconds.
+- **If the app is killed** (an update installed during a stream, a crash), the TV's own driver is given the pad back the next
+  time Moonlight TCL is opened.
+- *USB gamepads* chooses: the app's driver for all such pads, only for pads the TV does not know, or the TV's driver.
+
+### Gyro of the 8BitDo Ultimate 3: why the Bluetooth log has to be on
+
+- **What it is for.** Android gives an app only what the TV's HID driver decoded from the pad: buttons, sticks, triggers. The
+  8BitDo keeps its motion sensors in bytes that driver does not know and throws away, so no app on the TV ever sees them. With
+  *Bluetooth HCI snoop log* enabled, the TV's Bluetooth stack keeps a copy of every packet before the driver gets it, and
+  Moonlight TCL reads the pad's reports from that copy. Nothing else on this TV reaches them: direct access to the device is
+  forbidden to apps, a pad asked for its report answers with an empty one, and the 2.4G dongle carries no motion data at all.
+- **How to turn it on.**
+  1. TV Settings → System → Developer options → *Enable Bluetooth HCI snoop log* → **Enabled** (not "Enabled Filtered").
+  2. Turn Bluetooth off and on, or restart the TV: the option takes effect only when Bluetooth starts.
+  3. Nothing to do in Moonlight TCL: it picks the log up by itself whenever the TV keeps one. *Motion sensors* (on by default)
+     decides whether the gyro goes to the PC.
+  4. Give the game a virtual DualSense or DualShock 4 on the PC.
+- **What you get.** Accelerometer and gyroscope at the rate the PC asks for (100 Hz with Vibepollo). Checked with Vibepollo and
+  `gamepad = auto`: it asked for both sensors at 100 Hz and the gyro works in games. *Gamepad test* shows the values live.
+- **Charge over Bluetooth.** The pad's reports carry a charge byte, but with the firmware we have it always says 100 %, so the
+  app shows no number until it changes once. The real charge comes through the 2.4G dongle, in four steps.
+- **What it costs.** While the log is on, the TV writes its Bluetooth traffic to a file in its own storage (about 30–50 MB per
+  hour of play, the file is capped and overwritten), and any app installed on the TV can read that traffic: remote and gamepad
+  presses, the remote's microphone during voice search, Bluetooth audio, pairing keys. It is not reachable from the network.
+  Android warns that the log may slow Bluetooth down; if the pad feels late, turn the log off again. A TV firmware update can
+  switch the option back off.
+
+### Trigger motors
+
+A pad with vibration motors in its triggers (8BitDo Ultimate 3, Xbox pads) gets them driven three ways; the strongest signal
+wins when several are on.
+
+- **From the game, Xbox style.** Games with impulse triggers (Forza and the like) send trigger rumble only to an Xbox One or
+  Series pad. Sunshine's and Apollo's usual virtual Xbox 360 pad has no trigger motors, so nothing arrives. Vibepollo has a
+  virtual Xbox Series pad: `gamepad = vhf_xbox` with its virtual gamepad driver installed.
+- **From the game, DualSense style.** PlayStation ports (Spider-Man and the like) drive the triggers only as DualSense adaptive
+  triggers. With a virtual DualSense on the PC (Vibepollo: `gamepad = vhf_ds5`) Moonlight TCL receives those effects and plays
+  them on the trigger motors: a vibration effect as vibration over the same part of the trigger's travel, a resistance effect
+  as a short tick at the point where a real DualSense trigger gives way. `Adaptive triggers as vibration`, on by default.
+- **From Moonlight TCL itself.** `Rumble in the triggers` repeats the game's ordinary rumble in the triggers, for games and PCs
+  that send nothing for them.
+
+### A pad that will not reconnect
+
+- **The symptom.** After being switched off and on, the pad blinks and never connects until it is paired again from the TV's
+  menu. Seen on the 8BitDo Ultimate 3: it calls the TV, but never opens the gamepad channel it promises to open, Android does
+  not open it either, and the TV drops the idle link after four seconds.
+- **The fix.** Opening that channel from the TV's side needs a permission only the system and the `adb` shell user have. So
+  Moonlight TCL starts a small helper as that user through the TV's own `adb`: it watches for a paired gamepad that has called
+  the TV and tells the TV to connect it. It never calls a pad that is switched off.
+- **How to turn it on.**
+  1. TV Settings → System → Developer options: turn on USB debugging and debugging over the network (the name of the second
+     switch differs between firmware versions).
+  2. Moonlight TCL → Settings → Gamepad → *Reconnect helper for Bluetooth gamepads*.
+  3. The TV asks whether to allow debugging: tick **Always allow** and confirm.
+- **Good to know.** The helper stops when the TV restarts and when Moonlight TCL is updated, and starts again whenever the app
+  is opened. TCL's firmware does not let an app start itself at boot, so after a restart open Moonlight TCL once before
+  switching the pad on. Turning the switch off stops the helper.
 
 ## Measured, not promised
 
@@ -304,7 +390,7 @@ so none are used.
 - Moonlight TCL therefore sends rumble to Bluetooth gamepads through the Bluetooth stack's own HID host: the output report
   reaches the pad by the same Bluetooth path the kernel's force feedback would take, but `system_server` and its input reader
   are never involved. It needs the Nearby devices (Bluetooth) permission, which the app asks for once. Rumble is **on** by default.
-- Xbox pads are verified on the TV, the 8BitDo Ultimate 2.4G (Bluetooth D-mode) on a C7K; DualShock 4, DualSense, Switch Pro
+- Xbox pads and the 8BitDo Ultimate 3 (main motors and both trigger motors) are verified on the TV, the 8BitDo Ultimate 2.4G (Bluetooth D-mode) on a C7K; DualShock 4, DualSense, Switch Pro
   and Joy-Con, other 8BitDo pads, Amazon Luna, Google Stadia, NVIDIA Shield 2017 and GameSir 8K pads are written from the Linux and SDL driver sources and still wait for someone with the hardware
   (an issue saying whether yours rumbles would settle it). Other Bluetooth pads stay silent on this TV: there is no switch back
   to the input service, because that path is what restarts the TV. A gamepad on a USB cable is driven by Moonlight's own USB
@@ -323,6 +409,8 @@ so none are used.
   Wireless Controller has no charging flag anywhere, but a counter in its statistics table grows at every cable plug-in, and
   that is where the charger card comes from. The pad never reports the cable coming out, so the state returns to discharging
   once the level falls. `Settings → Gamepad → Gamepad cards on screen` turns it off.
+- An 8BitDo Ultimate 3 reports its charge only inside its own input reports; reading those needs the TV's Bluetooth log, see
+  [Gamepad extras](#gamepad-extras-battery-gyro-triggers-reconnecting).
 
 </details>
 

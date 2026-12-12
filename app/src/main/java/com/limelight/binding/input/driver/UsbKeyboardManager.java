@@ -97,8 +97,9 @@ public final class UsbKeyboardManager {
     }
 
     /**
-     * A process that dies while it holds a keyboard never re-attaches the system driver, which leaves
-     * the keyboard dead until it is replugged. Called at app start, before any stream claims a device:
+     * A process that dies while it holds a USB keyboard or gamepad (crash, force stop, an update
+     * installed over a stream) never re-attaches the system driver, which leaves the device dead
+     * outside the app until it is replugged. Called at app start, before any stream claims a device:
      * interfaces that still have their driver answer EBUSY and stay untouched.
      */
     public static void restoreKernelDrivers(Context context) {
@@ -108,8 +109,9 @@ public final class UsbKeyboardManager {
                 return;
             }
             for (UsbDevice device : usbManager.getDeviceList().values()) {
-                if (isKnownGamepad(device) || findMatchingFactory(device) == null ||
-                        !usbManager.hasPermission(device)) {
+                // Gamepad drivers claim every interface (Xbox GIP and 360 ones are vendor class), keyboard drivers only HID
+                boolean gamepad = isKnownGamepad(device);
+                if ((!gamepad && findMatchingFactory(device) == null) || !usbManager.hasPermission(device)) {
                     continue;
                 }
                 UsbDeviceConnection connection = usbManager.openDevice(device);
@@ -118,10 +120,15 @@ public final class UsbKeyboardManager {
                 }
                 try {
                     int fd = connection.getFileDescriptor();
+                    Set<Integer> done = new HashSet<>();
                     for (int i = 0; fd >= 0 && i < device.getInterfaceCount(); i++) {
                         UsbInterface iface = device.getInterface(i);
-                        if (iface.getInterfaceClass() == UsbConstants.USB_CLASS_HID &&
-                                MoonBridge.reattachUsbKernelDriver(fd, iface.getId()) == 0) {
+                        // Alternate settings repeat an interface number
+                        if (!done.add(iface.getId())) {
+                            continue;
+                        }
+                        if ((gamepad || iface.getInterfaceClass() == UsbConstants.USB_CLASS_HID) &&
+                                MoonBridge.reattachUsbKernelDriver(fd, iface.getId()) > 0) {
                             LimeLog.info("Returned USB interface " + iface.getId() + " of " +
                                     device.getDeviceName() + " to the system driver");
                         }
@@ -131,7 +138,7 @@ public final class UsbKeyboardManager {
                 }
             }
         } catch (RuntimeException | UnsatisfiedLinkError e) {
-            LimeLog.warning("Unable to restore USB keyboard drivers: " + e.getMessage());
+            LimeLog.warning("Unable to restore USB system drivers: " + e.getMessage());
         }
     }
 

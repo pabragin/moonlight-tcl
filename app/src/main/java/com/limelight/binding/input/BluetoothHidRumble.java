@@ -314,7 +314,8 @@ public final class BluetoothHidRumble {
      * left trigger, right trigger, 0..255 each. SDL reads feature report 0x06 before anything else on
      * the SF30/SN30 Pro, Pro 2 and Pro 3, which switches the pad into its enhanced mode; sent as the
      * prelude. In X-input mode these pads pose as an Xbox controller (045e:02e0) and take the Xbox
-     * report; in Switch mode as a Pro Controller. UNTESTED: written from SDL's source.
+     * report; in Switch mode as a Pro Controller. Verified on the Ultimate 3 (main motors and each trigger
+     * motor); the other models are written from SDL's source and untested.
      */
     public static final class EightBitDoFormat extends ReportFormat {
         private final boolean enhancedModeFeature;
@@ -343,6 +344,15 @@ public final class BluetoothHidRumble {
         public int preludeFeatureReportId() {
             return enhancedModeFeature ? 0x06 : 0;
         }
+    }
+
+    /**
+     * The level for the trigger motors when they are to follow the main rumble (the host sends no trigger
+     * rumble of its own to an Xbox 360 virtual pad): the light, high-frequency motor in full, the heavy
+     * one at half, whichever is stronger. All levels are unsigned 16-bit values kept in shorts.
+     */
+    public static short triggerLevelFromMainRumble(short lowFreqMotor, short highFreqMotor) {
+        return (short) Math.max(highFreqMotor & 0xFFFF, (lowFreqMotor & 0xFFFF) / 2);
     }
 
     public static String build8BitDo05(int strong, int weak, int leftTrigger, int rightTrigger) {
