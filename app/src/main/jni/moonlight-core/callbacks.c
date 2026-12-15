@@ -110,6 +110,16 @@ JNIEnv* GetThreadEnv(void) {
     return env;
 }
 
+// A Java upcall threw: detach with the exception pending, which hands it to the thread's uncaught-exception
+// handler (the default one kills the process). The TLS slot is cleared first, so a thread that outlives
+// the detach attaches again in GetThreadEnv() instead of reusing the stale JNIEnv, and the TLS destructor
+// does not detach it a second time.
+static void DetachAfterJavaException(void) {
+    pthread_once(&JniEnvKeyInitOnce, JniEnvKeyInit);
+    pthread_setspecific(JniEnvKey, NULL);
+    (*JVM)->DetachCurrentThread(JVM);
+}
+
 JNIEXPORT void JNICALL
 Java_com_limelight_nvstream_jni_MoonBridge_init(JNIEnv *env, jclass clazz) {
     (*env)->GetJavaVM(env, &JVM);
@@ -265,7 +275,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
                                               (jlong)decodeUnit->receiveTimeUs, (jlong)decodeUnit->enqueueTimeUs);
             if ((*env)->ExceptionCheck(env)) {
                 // We will crash here
-                (*JVM)->DetachCurrentThread(JVM);
+                DetachAfterJavaException();
                 return DR_OK;
             }
             else if (ret != DR_OK) {
@@ -284,7 +294,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
                                                       (jlong)decodeUnit->receiveTimeUs, (jlong)decodeUnit->enqueueTimeUs);
         if ((*env)->ExceptionCheck(env)) {
             // We will crash here
-            (*JVM)->DetachCurrentThread(JVM);
+            DetachAfterJavaException();
             return DR_OK;
         }
 
@@ -322,7 +332,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
             }
             if ((*env)->ExceptionCheck(env)) {
                 // We will crash here
-                (*JVM)->DetachCurrentThread(JVM);
+                DetachAfterJavaException();
                 return DR_OK;
             }
             return ret;
@@ -337,7 +347,7 @@ int BridgeDrSubmitDecodeUnit(PDECODE_UNIT decodeUnit) {
                                        (jlong)decodeUnit->receiveTimeUs, (jlong)decodeUnit->enqueueTimeUs);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
         return DR_OK;
     }
     else {
@@ -449,7 +459,7 @@ void BridgeArDecodeAndPlaySample(char* sampleData, int sampleLength) {
         (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeArPlayEncodedSampleMethod,
                                      EncodedAudioBuffer, sampleLength, NegotiatedEncodedFormat);
         if ((*env)->ExceptionCheck(env)) {
-            (*JVM)->DetachCurrentThread(JVM);
+            DetachAfterJavaException();
         }
         return;
     }
@@ -490,7 +500,7 @@ void BridgeArDecodeAndPlaySample(char* sampleData, int sampleLength) {
         (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeArPlaySampleMethod, DecodedAudioBuffer);
         if ((*env)->ExceptionCheck(env)) {
             // We will crash here
-            (*JVM)->DetachCurrentThread(JVM);
+            DetachAfterJavaException();
         }
     }
     else {
@@ -529,7 +539,7 @@ void BridgeClConnectionTerminated(int errorCode) {
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClConnectionTerminatedMethod, errorCode);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -542,7 +552,7 @@ void BridgeClRumble(unsigned short controllerNumber, unsigned short lowFreqMotor
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClRumbleMethod, controllerNumber, (short)lowFreqMotor, (short)highFreqMotor);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -552,7 +562,7 @@ void BridgeClConnectionStatusUpdate(int connectionStatus) {
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClConnectionStatusUpdateMethod, connectionStatus);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
         return;
     }
 }
@@ -572,7 +582,7 @@ void BridgeClSetHdrMode(bool enabled) {
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClSetHdrModeMethod, enabled, hdrMetadataByteArray);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -585,7 +595,7 @@ void BridgeClRumbleTriggers(unsigned short controllerNumber, unsigned short left
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClRumbleTriggersMethod, controllerNumber, (short)leftTrigger, (short)rightTrigger);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -595,7 +605,7 @@ void BridgeClSetMotionEventState(uint16_t controllerNumber, uint8_t motionType, 
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClSetMotionEventStateMethod, controllerNumber, motionType, reportRateHz);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -606,7 +616,7 @@ void BridgeClSetControllerLED(uint16_t controllerNumber, uint8_t r, uint8_t g, u
     (*env)->CallStaticVoidMethod(env, GlobalBridgeClass, BridgeClSetControllerLEDMethod, controllerNumber, (jbyte)r, (jbyte)g, (jbyte)b);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
@@ -629,7 +639,7 @@ void BridgeClSetAdaptiveTriggers(uint16_t controllerNumber, uint8_t eventFlags, 
     (*env)->DeleteLocalRef(env, rightArray);
     if ((*env)->ExceptionCheck(env)) {
         // We will crash here
-        (*JVM)->DetachCurrentThread(JVM);
+        DetachAfterJavaException();
     }
 }
 
