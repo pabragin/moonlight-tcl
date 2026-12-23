@@ -31,6 +31,8 @@ No freezes, no reboots, no inherited crashes, and the lowest latency the TV's Me
   <a href="#building">Build</a>
 </p>
 
+<p align="center">Sponsored by <a href="https://myip.am/en/?ref=moonlight-tcl">myip.am</a>: a free IP and VPN leak check, and a residential VPN in Armenia.</p>
+
 A build of [Artemis](https://github.com/ClassicOldSong/moonlight-android), the Moonlight Android fork, tuned for the MediaTek chip
 in **TCL Google TVs on Android 14 firmware** (C8K, C6K, QM6K, QM8K and similar). It streams games and the desktop from
 [Sunshine](https://github.com/LizardByte/Sunshine) or [Apollo](https://github.com/ClassicOldSong/Apollo) on your PC. It installs as

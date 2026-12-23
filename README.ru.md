@@ -31,6 +31,8 @@
   <a href="#сборка">Сборка</a>
 </p>
 
+<p align="center">Проект поддерживает <a href="https://myip.am/?ref=moonlight-tcl">myip.am</a>: бесплатная проверка IP и утечек и резидентский IP в Армении.</p>
+
 Сборка [Artemis](https://github.com/ClassicOldSong/moonlight-android), форка Moonlight для Android, настроенная под чип MediaTek
 в **телевизорах TCL на Google TV с прошивкой Android 14** (C8K, C6K, QM6K, QM8K и похожие). Стримит игры и рабочий стол с
 [Sunshine](https://github.com/LizardByte/Sunshine) или [Apollo](https://github.com/ClassicOldSong/Apollo) на ПК. Ставится как
