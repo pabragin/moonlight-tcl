@@ -15,6 +15,7 @@ import android.util.SparseArray;
 import android.view.InputDevice;
 import android.view.KeyCharacterMap;
 import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.inspector.WindowInspector;
 
@@ -486,6 +487,14 @@ public final class MenuUsbGamepads implements Application.ActivityLifecycleCallb
         // A menu or dialog is a window of its own on top of the activity: the key goes to whichever window has the
         // focus, so that the pad works there too and not the screen underneath
         View window = focusedWindow(target);
+        if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && window != target.getWindow().getDecorView()) {
+            // With predictive Back on, a dialog ignores a Back key that the system did not handle itself. A touch
+            // outside of it closes it instead (one that cannot be cancelled stays, as with the remote)
+            if (event.getAction() == KeyEvent.ACTION_UP) {
+                touchOutside(window);
+            }
+            return;
+        }
         boolean handled = window.dispatchKeyEvent(event);
         if (handled || event.getAction() != KeyEvent.ACTION_DOWN) {
             return;
@@ -505,6 +514,13 @@ public final class MenuUsbGamepads implements Application.ActivityLifecycleCallb
                 next.requestFocus(direction);
             }
         }
+    }
+
+    private static void touchOutside(View window) {
+        long now = SystemClock.uptimeMillis();
+        MotionEvent outside = MotionEvent.obtain(now, now, MotionEvent.ACTION_OUTSIDE, 0, 0, 0);
+        window.dispatchTouchEvent(outside);
+        outside.recycle();
     }
 
     /** The root view of the app's window that has the focus: a dialog's if one is open, else the activity's. */
