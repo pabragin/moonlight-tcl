@@ -496,6 +496,12 @@ public final class MenuUsbGamepads implements Application.ActivityLifecycleCallb
             return;
         }
         boolean handled = window.dispatchKeyEvent(event);
+        if (!handled && event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP
+                && !event.isCanceled()) {
+            // A screen with predictive Back on leaves Back to the system, which never sees this key
+            target.onBackPressed();
+            return;
+        }
         if (handled || event.getAction() != KeyEvent.ACTION_DOWN) {
             return;
         }
